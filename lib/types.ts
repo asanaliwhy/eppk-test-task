@@ -32,7 +32,9 @@ export type Course = {
 /** Внешнее обучение, которого нет в каталоге: описано прямо в ИПР. */
 export type ExternalCourse = Omit<Course, "id" | "academy">;
 
-export type IdpItem = { month: number } & ({ courseId: string; external?: never } | { external: ExternalCourse; courseId?: never });
+export type IdpItem = { month: number } & (
+  { courseId: string; external?: never } | { external: ExternalCourse; courseId?: never }
+);
 
 export type Idp = {
   id: string;

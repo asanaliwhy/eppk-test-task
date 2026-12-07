@@ -8,7 +8,18 @@ import { buildInitialPlan, calculatePlan, type PlanPosition } from "@/lib/plan";
 describe("форматы Excel", () => {
   it("назначает тенге денежным колонкам и оставляет количество участников числом", () => {
     const sheet = new ExcelJS.Workbook().addWorksheet("ЕППК");
-    sheet.addRow(["Курс", "Академия", "Формат", "Город", "Месяц", "Участники", "Обучение", "Командировка", "СБА", "Итого"]);
+    sheet.addRow([
+      "Курс",
+      "Академия",
+      "Формат",
+      "Город",
+      "Месяц",
+      "Участники",
+      "Обучение",
+      "Командировка",
+      "СБА",
+      "Итого",
+    ]);
     sheet.addRow(["Курс", "Академия", "Очно", "Актау", "Май", 2, 1000, 200, 80, 1280]);
     sheet.addRow(["  Сотрудник · ПП", "Отдел", "Участник", "Атырау", "", 1, 500, 0, 0, 500]);
     sheet.addRow(["Итоги по статьям", "Категория", "Лимит", "Обучение", "Командировка", "СБА", "Итого", "Остаток"]);
@@ -25,11 +36,30 @@ describe("форматы Excel", () => {
     const employee = data.employees[0];
     const secondEmployee = data.employees[1];
     const position: PlanPosition = {
-      id: "excel-test", title: "Тестовый курс", academy: "Тест", provider: "external", format: "online", hours: 8,
-      pricePerParticipant: 1000, city: null, purchaseType: "КУ", month: 1,
-      participants: [employee, secondEmployee].map((person) => ({ employeeId: person.id, category: person.staffCategory, city: person.city })),
+      id: "excel-test",
+      title: "Тестовый курс",
+      academy: "Тест",
+      provider: "external",
+      format: "online",
+      hours: 8,
+      pricePerParticipant: 1000,
+      city: null,
+      purchaseType: "КУ",
+      month: 1,
+      participants: [employee, secondEmployee].map((person) => ({
+        employeeId: person.id,
+        category: person.staffCategory,
+        city: person.city,
+      })),
     };
-    const plan = { status: "draft" as const, positions: [position], exclusions: [], history: [], approvalNote: "", returnComment: "" };
+    const plan = {
+      status: "draft" as const,
+      positions: [position],
+      exclusions: [],
+      history: [],
+      approvalNote: "",
+      returnComment: "",
+    };
     const totals = calculatePlan(plan.positions, [], data.rates, data.travel, data.budget);
     const workbook = createPlanWorkbook(plan, data.employees, data.rates, data.travel, totals);
     const positions = workbook.getWorksheet("Позиции")!;
@@ -45,7 +75,9 @@ describe("форматы Excel", () => {
     expect(participants.rowCount).toBe(3);
     expect(participants.getCell("F2").value).toBe(employee.id);
     expect(participants.getCell("F3").value).toBe(secondEmployee.id);
-    expect(Number(participants.getCell("N2").value) + Number(participants.getCell("N3").value)).toBe(positions.getCell("J3").value);
+    expect(Number(participants.getCell("N2").value) + Number(participants.getCell("N3").value)).toBe(
+      positions.getCell("J3").value,
+    );
     expect(positions.getCell("A1").font.bold).toBe(true);
     expect(positions.getCell("A2").font?.bold).not.toBe(true);
     expect(positions.getCell("A3").font.bold).toBe(true);
@@ -75,7 +107,14 @@ describe("форматы Excel", () => {
 
   it("сверяет экспорт исходного плана между всеми листами", () => {
     const initial = buildInitialPlan(data.employees, data.courses, data.idps);
-    const plan = { status: "draft" as const, positions: initial.positions, exclusions: [], history: [], approvalNote: "", returnComment: "" };
+    const plan = {
+      status: "draft" as const,
+      positions: initial.positions,
+      exclusions: [],
+      history: [],
+      approvalNote: "",
+      returnComment: "",
+    };
     const totals = calculatePlan(plan.positions, [], data.rates, data.travel, data.budget);
     const workbook = createPlanWorkbook(plan, data.employees, data.rates, data.travel, totals);
     const positions = workbook.getWorksheet("Позиции")!;
@@ -87,24 +126,46 @@ describe("форматы Excel", () => {
     expect(positions.getCell("J61").value).toBe(10_462_600);
     expect(summary.getCell("E4").value).toBe(10_462_600);
     expect(positions.getCell("J61").value).toBe(summary.getCell("E4").value);
-    expect(Array.from({ length: 59 }, (_, index) => Number(positions.getCell(`J${index + 2}`).value)).reduce((sum, value) => sum + value, 0)).toBe(10_462_600);
-    expect(Array.from({ length: 69 }, (_, index) => Number(participants.getCell(`N${index + 2}`).value)).reduce((sum, value) => sum + value, 0)).toBe(10_462_600);
-    const positionKey = (row: ExcelJS.Row) => [1, 2, 3, 4, 5].map((column) => String(row.getCell(column).value ?? "")).join("\u001f");
+    expect(
+      Array.from({ length: 59 }, (_, index) => Number(positions.getCell(`J${index + 2}`).value)).reduce(
+        (sum, value) => sum + value,
+        0,
+      ),
+    ).toBe(10_462_600);
+    expect(
+      Array.from({ length: 69 }, (_, index) => Number(participants.getCell(`N${index + 2}`).value)).reduce(
+        (sum, value) => sum + value,
+        0,
+      ),
+    ).toBe(10_462_600);
+    const positionKey = (row: ExcelJS.Row) =>
+      [1, 2, 3, 4, 5].map((column) => String(row.getCell(column).value ?? "")).join("\u001f");
     for (let rowNumber = 2; rowNumber <= 60; rowNumber += 1) {
       const positionRow = positions.getRow(rowNumber);
-      const matchingParticipants = Array.from({ length: 69 }, (_, index) => participants.getRow(index + 2))
-        .filter((participantRow) => positionKey(participantRow) === positionKey(positionRow));
+      const matchingParticipants = Array.from({ length: 69 }, (_, index) => participants.getRow(index + 2)).filter(
+        (participantRow) => positionKey(participantRow) === positionKey(positionRow),
+      );
       expect(matchingParticipants).toHaveLength(Number(positionRow.getCell(6).value));
       for (let costIndex = 0; costIndex < 4; costIndex += 1) {
-        const participantSum = matchingParticipants.reduce((sum, row) => sum + Number(row.getCell(11 + costIndex).value), 0);
+        const participantSum = matchingParticipants.reduce(
+          (sum, row) => sum + Number(row.getCell(11 + costIndex).value),
+          0,
+        );
         expect(participantSum).toBe(Number(positionRow.getCell(7 + costIndex).value));
       }
     }
-    for (const [summaryRow, category] of [[2, "ПП"], [3, "АП"]] as const) {
-      const categoryParticipants = Array.from({ length: 69 }, (_, index) => participants.getRow(index + 2))
-        .filter((row) => row.getCell(8).value === category);
+    for (const [summaryRow, category] of [
+      [2, "ПП"],
+      [3, "АП"],
+    ] as const) {
+      const categoryParticipants = Array.from({ length: 69 }, (_, index) => participants.getRow(index + 2)).filter(
+        (row) => row.getCell(8).value === category,
+      );
       for (let costIndex = 0; costIndex < 4; costIndex += 1) {
-        const participantSum = categoryParticipants.reduce((sum, row) => sum + Number(row.getCell(11 + costIndex).value), 0);
+        const participantSum = categoryParticipants.reduce(
+          (sum, row) => sum + Number(row.getCell(11 + costIndex).value),
+          0,
+        );
         expect(participantSum).toBe(Number(summary.getRow(summaryRow).getCell(2 + costIndex).value));
       }
       const budget = data.budget.articles[category === "ПП" ? "pp" : "ap"];
@@ -113,12 +174,19 @@ describe("форматы Excel", () => {
     }
     expect(participants.getCell("A2").value).toBeTruthy();
     expect(participants.getCell("E2").value).toBeTruthy();
-    expect(Array.from({ length: 59 }, (_, index) => positions.getCell(`A${index + 2}`).value).every(Boolean)).toBe(true);
+    expect(Array.from({ length: 59 }, (_, index) => positions.getCell(`A${index + 2}`).value).every(Boolean)).toBe(
+      true,
+    );
     expect(positions.getColumn(1).width).toBe(48);
-    expect(Array.from({ length: 61 }, (_, index) => positions.getCell(`A${index + 1}`).alignment.vertical)).toEqual(Array(61).fill("middle"));
-    expect(Array.from({ length: 61 }, (_, index) => positions.getCell(`B${index + 1}`).alignment.vertical)).toEqual(Array(61).fill("middle"));
-    const cyberHygiene = Array.from({ length: 59 }, (_, index) => positions.getRow(index + 2))
-      .filter((row) => row.getCell(1).value === "Кибергигиена");
+    expect(Array.from({ length: 61 }, (_, index) => positions.getCell(`A${index + 1}`).alignment.vertical)).toEqual(
+      Array(61).fill("middle"),
+    );
+    expect(Array.from({ length: 61 }, (_, index) => positions.getCell(`B${index + 1}`).alignment.vertical)).toEqual(
+      Array(61).fill("middle"),
+    );
+    const cyberHygiene = Array.from({ length: 59 }, (_, index) => positions.getRow(index + 2)).filter(
+      (row) => row.getCell(1).value === "Кибергигиена",
+    );
     expect(cyberHygiene).toHaveLength(3);
     expect(cyberHygiene.map((row) => row.getCell(5).value)).toEqual(["февраль", "март", "май"]);
     for (const sheet of workbook.worksheets) {
