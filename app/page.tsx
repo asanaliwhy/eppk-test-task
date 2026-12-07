@@ -78,6 +78,11 @@ export default function Home() {
   const [message, setMessage] = useState<Notification | null>(null);
   const initial = useMemo(() => ({ ...emptyPlan(), positions: seeded.positions }), []);
   const plan = saved ?? initial;
+  const approvedActiveIdpCount = data.idps.filter(
+    (idp) =>
+      idp.status === "approved" &&
+      data.employees.find((employee) => employee.id === idp.employeeId)?.status === "active",
+  ).length;
   const canEdit = storageLoaded && plan.status === "draft" && role === "manager";
   const employeeById = useMemo(() => new Map(data.employees.map((employee) => [employee.id, employee])), []);
   const calculationInputs = useMemo<PlanCalculationInputs>(
@@ -565,7 +570,7 @@ export default function Home() {
                     <p className="mt-1 text-xs text-slate-500">
                       {inputs.source === "approval"
                         ? "Ставки и бюджет на дату утверждения"
-                        : "Для старой редакции сохранены справочники, доступные при переносе в архив"}
+                        : "Ставки и бюджет зафиксированы при создании следующей редакции"}
                     </p>
                   </div>
                   <Button variant="secondary" onClick={() => void exportApprovedRevision(revision)}>
@@ -765,7 +770,7 @@ export default function Home() {
         onExcludeParticipant={excludeParticipant}
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_360px]">
         <Card title="Сводка по статьям бюджета" icon={<Users className="h-5 w-5 text-sky-600" />}>
           <Table
             head={[
@@ -829,31 +834,22 @@ export default function Home() {
         </Card>
       </div>
 
-      <div className="flex flex-wrap items-start gap-3 rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-600">
-        {plan.status === "approved" && (
-          <>
-            <LockKeyhole className="h-4 w-4 shrink-0 text-slate-500" />
-            <p>
-              Утверждённая редакция доступна только для просмотра. EX-менеджер может создать следующую редакцию;
-              предыдущие версии сохраняются в архиве. Изменения и история сохраняются автоматически.
-            </p>
-          </>
-        )}
-        <span className="ml-auto">
-          {seeded.missing.length} пропущено ·{" "}
-          {
-            data.idps.filter(
-              (idp) =>
-                idp.status === "approved" &&
-                data.employees.find((employee) => employee.id === idp.employeeId)?.status === "active",
-            ).length
-          }{" "}
-          согласованных ИПР у действующих работников из {data.idps.length}
-        </span>
-      </div>
+      {plan.status === "approved" && (
+        <div className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-600">
+          <LockKeyhole className="h-4 w-4 shrink-0 text-slate-500" />
+          <p>
+            Утверждённая редакция доступна только для просмотра. EX-менеджер может создать следующую редакцию;
+            предыдущие версии сохраняются в архиве. Изменения и история сохраняются автоматически.
+          </p>
+        </div>
+      )}
 
       {seeded.missing.length > 0 && (
         <Card title="Позиции, не попавшие в план" icon={<AlertTriangle className="h-5 w-5 text-amber-600" />}>
+          <p className="mb-2 text-xs text-slate-500">
+            {seeded.missing.length} пропущено · {approvedActiveIdpCount} согласованных ИПР у действующих работников из{" "}
+            {data.idps.length}
+          </p>
           <p className="mb-3 text-sm text-slate-600">
             Курс отсутствует в каталоге. Добавьте его в справочник, чтобы включить в ЕППК.
           </p>
