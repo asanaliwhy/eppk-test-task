@@ -833,11 +833,18 @@ export default function Home() {
         <LockKeyhole className="h-4 w-4 shrink-0 text-slate-500" />
         <p>
           Утверждённая редакция доступна только для просмотра. EX-менеджер может создать следующую редакцию; предыдущие
-          версии сохраняются в архиве. Изменения и история хранятся в SQLite.
+          версии сохраняются в архиве. Изменения и история сохраняются автоматически.
         </p>
         <span className="ml-auto">
-          {seeded.missing.length} пропущено · {data.idps.filter((idp) => idp.status === "approved").length}{" "}
-          согласованных ИПР
+          {seeded.missing.length} пропущено ·{" "}
+          {
+            data.idps.filter(
+              (idp) =>
+                idp.status === "approved" &&
+                data.employees.find((employee) => employee.id === idp.employeeId)?.status === "active",
+            ).length
+          }{" "}
+          согласованных ИПР у действующих работников из {data.idps.length}
         </span>
       </div>
 
