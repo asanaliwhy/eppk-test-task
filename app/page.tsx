@@ -770,7 +770,7 @@ export default function Home() {
         onExcludeParticipant={excludeParticipant}
       />
 
-      <div className="grid items-start gap-6 2xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid items-start gap-6">
         <Card title="Сводка по статьям бюджета" icon={<Users className="h-5 w-5 text-sky-600" />}>
           <Table
             head={[
