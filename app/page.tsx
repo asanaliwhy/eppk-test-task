@@ -51,28 +51,18 @@ const statusText: Record<PlanState["status"], string> = {
   approved: "Утверждён",
   returned: "Возвращён на доработку",
 };
-const MANUAL_CITIES = [
-  "Астана",
-  "Алматы",
-  "Шымкент",
-  "Актау",
-  "Актобе",
-  "Атырау",
-  "Жезказган",
-  "Караганда",
-  "Кокшетау",
-  "Конаев",
-  "Костанай",
-  "Кызылорда",
-  "Павлодар",
-  "Петропавловск",
-  "Семей",
-  "Талдыкорган",
-  "Тараз",
-  "Туркестан",
-  "Уральск",
-  "Усть-Каменогорск",
-] as const;
+const MANUAL_CITIES = [...new Set(data.travel.flatMap((route) => [route.from, route.to]))].sort((a, b) =>
+  a.localeCompare(b, "ru"),
+);
+
+function routeCountLabel(count: number) {
+  const lastTwoDigits = count % 100;
+  if (lastTwoDigits >= 11 && lastTwoDigits <= 14) return `${count} поездок`;
+  const lastDigit = count % 10;
+  if (lastDigit === 1) return `${count} поездка`;
+  if (lastDigit >= 2 && lastDigit <= 4) return `${count} поездки`;
+  return `${count} поездок`;
+}
 type Role = "manager" | "approver";
 type Notification = { text: string; tone: "success" | "error" };
 
@@ -316,7 +306,7 @@ export default function Home() {
   function sendForApproval() {
     if (routeGaps.length) {
       setMessage({
-        text: "Не найден маршрут для командировки. Проверьте города и travel.json перед отправкой.",
+        text: "Не найден маршрут для командировки. Проверьте города и справочник маршрутов перед отправкой.",
         tone: "error",
       });
       return;
@@ -682,9 +672,9 @@ export default function Home() {
         <div role="alert" className="flex gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4 text-rose-900">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
-            <p className="font-semibold">Не хватает маршрута для {routeGaps.length} поездок</p>
+            <p className="font-semibold">Не хватает маршрута для {routeCountLabel(routeGaps.length)}</p>
             <p className="mt-1 text-sm">
-              Сверьте город работника и город курса со справочником travel.json. Отправка на согласование заблокирована,
+              Сверьте город работника и город курса со справочником маршрутов. Отправка на согласование заблокирована,
               пока не указан тариф проезда.
             </p>
           </div>
