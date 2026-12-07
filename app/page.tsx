@@ -765,7 +765,7 @@ export default function Home() {
         onExcludeParticipant={excludeParticipant}
       />
 
-      <div className="grid gap-6 lg:grid-cols-[1.2fr_.8fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Card title="Сводка по статьям бюджета" icon={<Users className="h-5 w-5 text-sky-600" />}>
           <Table
             head={[
@@ -830,11 +830,15 @@ export default function Home() {
       </div>
 
       <div className="flex flex-wrap items-start gap-3 rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-600">
-        <LockKeyhole className="h-4 w-4 shrink-0 text-slate-500" />
-        <p>
-          Утверждённая редакция доступна только для просмотра. EX-менеджер может создать следующую редакцию; предыдущие
-          версии сохраняются в архиве. Изменения и история сохраняются автоматически.
-        </p>
+        {plan.status === "approved" && (
+          <>
+            <LockKeyhole className="h-4 w-4 shrink-0 text-slate-500" />
+            <p>
+              Утверждённая редакция доступна только для просмотра. EX-менеджер может создать следующую редакцию;
+              предыдущие версии сохраняются в архиве. Изменения и история сохраняются автоматически.
+            </p>
+          </>
+        )}
         <span className="ml-auto">
           {seeded.missing.length} пропущено ·{" "}
           {
