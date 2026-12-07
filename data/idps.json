@@ -1,0 +1,670 @@
+[
+  {
+    "id": "IDP-E001",
+    "employeeId": "E001",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C01",
+        "month": 2
+      }
+    ]
+  },
+  {
+    "id": "IDP-E002",
+    "employeeId": "E002",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C10",
+        "month": 3
+      },
+      {
+        "courseId": "C22",
+        "month": 4
+      }
+    ]
+  },
+  {
+    "id": "IDP-E003",
+    "employeeId": "E003",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C12",
+        "month": 4
+      },
+      {
+        "courseId": "C21",
+        "month": 5
+      },
+      {
+        "courseId": "C11",
+        "month": 9
+      },
+      {
+        "external": {
+          "title": "Конференция «Цифровой оператор 2027»",
+          "provider": "external",
+          "format": "offline",
+          "hours": 16,
+          "pricePerParticipant": 150000,
+          "city": "Алматы",
+          "purchaseType": "Закупка"
+        },
+        "month": 6
+      }
+    ]
+  },
+  {
+    "id": "IDP-E004",
+    "employeeId": "E004",
+    "status": "rejected",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C23",
+        "month": 5
+      }
+    ]
+  },
+  {
+    "id": "IDP-E005",
+    "employeeId": "E005",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C13",
+        "month": 9
+      },
+      {
+        "courseId": "C19",
+        "month": 10
+      }
+    ]
+  },
+  {
+    "id": "IDP-E006",
+    "employeeId": "E006",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C07",
+        "month": 10
+      },
+      {
+        "courseId": "C24",
+        "month": 2
+      },
+      {
+        "courseId": "C02",
+        "month": 3
+      },
+      {
+        "courseId": "C07",
+        "month": 11
+      }
+    ]
+  },
+  {
+    "id": "IDP-E007",
+    "employeeId": "E007",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C10",
+        "month": 2
+      }
+    ]
+  },
+  {
+    "id": "IDP-E008",
+    "employeeId": "E008",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C12",
+        "month": 3
+      },
+      {
+        "courseId": "C21",
+        "month": 4
+      }
+    ]
+  },
+  {
+    "id": "IDP-E009",
+    "employeeId": "E009",
+    "status": "pending",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C16",
+        "month": 4
+      },
+      {
+        "courseId": "C18",
+        "month": 5
+      },
+      {
+        "courseId": "C16",
+        "month": 9
+      }
+    ]
+  },
+  {
+    "id": "IDP-E010",
+    "employeeId": "E010",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C14",
+        "month": 5
+      }
+    ]
+  },
+  {
+    "id": "IDP-E011",
+    "employeeId": "E011",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C03",
+        "month": 9
+      },
+      {
+        "courseId": "C06",
+        "month": 10
+      }
+    ]
+  },
+  {
+    "id": "IDP-E012",
+    "employeeId": "E012",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C10",
+        "month": 10
+      },
+      {
+        "courseId": "C22",
+        "month": 2
+      },
+      {
+        "courseId": "C09",
+        "month": 3
+      }
+    ]
+  },
+  {
+    "id": "IDP-E013",
+    "employeeId": "E013",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C12",
+        "month": 2
+      }
+    ]
+  },
+  {
+    "id": "IDP-E014",
+    "employeeId": "E014",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C17",
+        "month": 3
+      },
+      {
+        "courseId": "C23",
+        "month": 4
+      }
+    ]
+  },
+  {
+    "id": "IDP-E015",
+    "employeeId": "E015",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C19",
+        "month": 4
+      },
+      {
+        "courseId": "C13",
+        "month": 5
+      },
+      {
+        "courseId": "C19",
+        "month": 9
+      }
+    ]
+  },
+  {
+    "id": "IDP-E016",
+    "employeeId": "E016",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C24",
+        "month": 5
+      }
+    ]
+  },
+  {
+    "id": "IDP-E017",
+    "employeeId": "E017",
+    "status": "draft",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C10",
+        "month": 9
+      },
+      {
+        "courseId": "C22",
+        "month": 10
+      }
+    ]
+  },
+  {
+    "id": "IDP-E018",
+    "employeeId": "E018",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C12",
+        "month": 10
+      },
+      {
+        "courseId": "C21",
+        "month": 2
+      },
+      {
+        "courseId": "C11",
+        "month": 3
+      }
+    ]
+  },
+  {
+    "id": "IDP-E019",
+    "employeeId": "E019",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C18",
+        "month": 2
+      }
+    ]
+  },
+  {
+    "id": "IDP-E020",
+    "employeeId": "E020",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C20",
+        "month": 3
+      },
+      {
+        "courseId": "C14",
+        "month": 4
+      }
+    ]
+  },
+  {
+    "id": "IDP-E021",
+    "employeeId": "E021",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C06",
+        "month": 4
+      },
+      {
+        "courseId": "C08",
+        "month": 5
+      },
+      {
+        "courseId": "C01",
+        "month": 9
+      },
+      {
+        "courseId": "C99",
+        "month": 4
+      }
+    ]
+  },
+  {
+    "id": "IDP-E022",
+    "employeeId": "E022",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C10",
+        "month": 5
+      }
+    ]
+  },
+  {
+    "id": "IDP-E023",
+    "employeeId": "E023",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C12",
+        "month": 9
+      },
+      {
+        "courseId": "C21",
+        "month": 10
+      }
+    ]
+  },
+  {
+    "id": "IDP-E024",
+    "employeeId": "E024",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C23",
+        "month": 10
+      },
+      {
+        "courseId": "C17",
+        "month": 2
+      },
+      {
+        "courseId": "C23",
+        "month": 3
+      }
+    ]
+  },
+  {
+    "id": "IDP-E025",
+    "employeeId": "E025",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C13",
+        "month": 2
+      }
+    ]
+  },
+  {
+    "id": "IDP-E026",
+    "employeeId": "E026",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C02",
+        "month": 3
+      },
+      {
+        "courseId": "C05",
+        "month": 4
+      }
+    ]
+  },
+  {
+    "id": "IDP-E027",
+    "employeeId": "E027",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C10",
+        "month": 4
+      },
+      {
+        "courseId": "C22",
+        "month": 5
+      },
+      {
+        "courseId": "C09",
+        "month": 9
+      }
+    ]
+  },
+  {
+    "id": "IDP-E028",
+    "employeeId": "E028",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C12",
+        "month": 5
+      },
+      {
+        "external": {
+          "title": "  конференция «цифровой оператор 2027» ",
+          "provider": "external",
+          "format": "offline",
+          "hours": 16,
+          "pricePerParticipant": 150000,
+          "city": "Алматы",
+          "purchaseType": "Закупка"
+        },
+        "month": 6
+      }
+    ]
+  },
+  {
+    "id": "IDP-E029",
+    "employeeId": "E029",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C16",
+        "month": 9
+      },
+      {
+        "courseId": "C18",
+        "month": 10
+      }
+    ]
+  },
+  {
+    "id": "IDP-E030",
+    "employeeId": "E030",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C14",
+        "month": 10
+      },
+      {
+        "courseId": "C20",
+        "month": 2
+      },
+      {
+        "courseId": "C14",
+        "month": 3
+      }
+    ]
+  },
+  {
+    "id": "IDP-E031",
+    "employeeId": "E031",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C08",
+        "month": 2
+      }
+    ]
+  },
+  {
+    "id": "IDP-E032",
+    "employeeId": "E032",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C10",
+        "month": 3
+      },
+      {
+        "courseId": "C22",
+        "month": 4
+      }
+    ]
+  },
+  {
+    "id": "IDP-E033",
+    "employeeId": "E033",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C12",
+        "month": 4
+      },
+      {
+        "courseId": "C21",
+        "month": 5
+      },
+      {
+        "courseId": "C11",
+        "month": 9
+      }
+    ]
+  },
+  {
+    "id": "IDP-E034",
+    "employeeId": "E034",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C17",
+        "month": 5
+      }
+    ]
+  },
+  {
+    "id": "IDP-E035",
+    "employeeId": "E035",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C19",
+        "month": 9
+      },
+      {
+        "courseId": "C13",
+        "month": 10
+      }
+    ]
+  },
+  {
+    "id": "IDP-E036",
+    "employeeId": "E036",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C05",
+        "month": 10
+      },
+      {
+        "courseId": "C07",
+        "month": 2
+      },
+      {
+        "courseId": "C24",
+        "month": 3
+      }
+    ]
+  },
+  {
+    "id": "IDP-E037",
+    "employeeId": "E037",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C10",
+        "month": 2
+      }
+    ]
+  },
+  {
+    "id": "IDP-E038",
+    "employeeId": "E038",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C12",
+        "month": 3
+      },
+      {
+        "courseId": "C21",
+        "month": 4
+      }
+    ]
+  },
+  {
+    "id": "IDP-E039",
+    "employeeId": "E039",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C18",
+        "month": 4
+      },
+      {
+        "courseId": "C16",
+        "month": 5
+      },
+      {
+        "courseId": "C18",
+        "month": 9
+      }
+    ]
+  },
+  {
+    "id": "IDP-E040",
+    "employeeId": "E040",
+    "status": "approved",
+    "approvedAt": "2026-11-20",
+    "items": [
+      {
+        "courseId": "C20",
+        "month": 5
+      }
+    ]
+  }
+]

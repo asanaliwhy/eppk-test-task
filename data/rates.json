@@ -1,0 +1,9 @@
+{
+  "year": 2027,
+  "perDiem": 8650,
+  "lodging": 30000,
+  "flight": 95000,
+  "rail": 30000,
+  "sbaPercent": 8,
+  "hoursPerDay": 8
+}

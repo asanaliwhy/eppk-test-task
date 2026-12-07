@@ -1,0 +1,362 @@
+[
+  {
+    "id": "E001",
+    "fullName": "Ахметов Айдар",
+    "position": "Инженер связи",
+    "department": "Служба эксплуатации сетей",
+    "city": "Атырау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E002",
+    "fullName": "Кайратова Дина",
+    "position": "Старший специалист",
+    "department": "Центр обслуживания клиентов",
+    "city": "Атырау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E003",
+    "fullName": "Сагинтаев Марат",
+    "position": "Менеджер по продажам",
+    "department": "Отдел продаж B2B",
+    "city": "Атырау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E004",
+    "fullName": "Беков Руслан",
+    "position": "Главный специалист",
+    "department": "Бухгалтерия",
+    "city": "Атырау",
+    "staffCategory": "ap",
+    "status": "active"
+  },
+  {
+    "id": "E005",
+    "fullName": "Лукина Гульнара",
+    "position": "Специалист по персоналу",
+    "department": "Отдел персонала",
+    "city": "Атырау",
+    "staffCategory": "ap",
+    "status": "active"
+  },
+  {
+    "id": "E006",
+    "fullName": "Тулегенов Канат",
+    "position": "Старший инженер",
+    "department": "Служба эксплуатации сетей",
+    "city": "Актау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E007",
+    "fullName": "Галиев Олжас",
+    "position": "Специалист по работе с клиентами",
+    "department": "Центр обслуживания клиентов",
+    "city": "Актау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E008",
+    "fullName": "Маратова Балжан",
+    "position": "Ведущий менеджер",
+    "department": "Отдел продаж B2B",
+    "city": "Уральск",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E009",
+    "fullName": "Уразов Жандос",
+    "position": "Бухгалтер",
+    "department": "Бухгалтерия",
+    "city": "Уральск",
+    "staffCategory": "ap",
+    "status": "active"
+  },
+  {
+    "id": "E010",
+    "fullName": "Демченко Нурлан",
+    "position": "HR-бизнес-партнёр",
+    "department": "Отдел персонала",
+    "city": "Актобе",
+    "staffCategory": "ap",
+    "status": "active"
+  },
+  {
+    "id": "E011",
+    "fullName": "Нуржанова Айгерим",
+    "position": "Электромонтёр линейных сооружений",
+    "department": "Служба эксплуатации сетей",
+    "city": "Атырау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E012",
+    "fullName": "Федоров Ерлан",
+    "position": "Старший специалист",
+    "department": "Центр обслуживания клиентов",
+    "city": "Атырау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E013",
+    "fullName": "Ермеков Марат",
+    "position": "Менеджер по продажам",
+    "department": "Отдел продаж B2B",
+    "city": "Атырау",
+    "staffCategory": "pp",
+    "status": "dismissed"
+  },
+  {
+    "id": "E014",
+    "fullName": "Оразова Улжан",
+    "position": "Главный специалист",
+    "department": "Бухгалтерия",
+    "city": "Атырау",
+    "staffCategory": "ap",
+    "status": "active"
+  },
+  {
+    "id": "E015",
+    "fullName": "Хасенов Данияр",
+    "position": "Специалист по персоналу",
+    "department": "Отдел персонала",
+    "city": "Атырау",
+    "staffCategory": "ap",
+    "status": "active"
+  },
+  {
+    "id": "E016",
+    "fullName": "Жумабаев Канат",
+    "position": "Инженер связи",
+    "department": "Служба эксплуатации сетей",
+    "city": "Актау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E017",
+    "fullName": "Петренко Томирис",
+    "position": "Специалист по работе с клиентами",
+    "department": "Центр обслуживания клиентов",
+    "city": "Актау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E018",
+    "fullName": "Шайкенов Бауыржан",
+    "position": "Ведущий менеджер",
+    "department": "Отдел продаж B2B",
+    "city": "Уральск",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E019",
+    "fullName": "Иманов Жандос",
+    "position": "Бухгалтер",
+    "department": "Бухгалтерия",
+    "city": "Уральск",
+    "staffCategory": "ap",
+    "status": "active"
+  },
+  {
+    "id": "E020",
+    "fullName": "Рахимова Сауле",
+    "position": "HR-бизнес-партнёр",
+    "department": "Отдел персонала",
+    "city": "Актобе",
+    "staffCategory": "ap",
+    "status": "active"
+  },
+  {
+    "id": "E021",
+    "fullName": "Ахметов Айдар",
+    "position": "Старший инженер",
+    "department": "Служба эксплуатации сетей",
+    "city": "Атырау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E022",
+    "fullName": "Кайратов Ерлан",
+    "position": "Старший специалист",
+    "department": "Центр обслуживания клиентов",
+    "city": "Атырау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E023",
+    "fullName": "Сагинтаева Мадина",
+    "position": "Менеджер по продажам",
+    "department": "Отдел продаж B2B",
+    "city": "Атырау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E024",
+    "fullName": "Беков Руслан",
+    "position": "Главный специалист",
+    "department": "Бухгалтерия",
+    "city": "Атырау",
+    "staffCategory": "ap",
+    "status": "active"
+  },
+  {
+    "id": "E025",
+    "fullName": "Лукин Данияр",
+    "position": "Специалист по персоналу",
+    "department": "Отдел персонала",
+    "city": "Атырау",
+    "staffCategory": "ap",
+    "status": "active"
+  },
+  {
+    "id": "E026",
+    "fullName": "Тулегенова Камила",
+    "position": "Электромонтёр линейных сооружений",
+    "department": "Служба эксплуатации сетей",
+    "city": "Актау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E027",
+    "fullName": "Галиев Олжас",
+    "position": "Специалист по работе с клиентами",
+    "department": "Центр обслуживания клиентов",
+    "city": "Актау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E028",
+    "fullName": "Маратов Бауыржан",
+    "position": "Ведущий менеджер",
+    "department": "Отдел продаж B2B",
+    "city": "Уральск",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E029",
+    "fullName": "Уразова Жанна",
+    "position": "Бухгалтер",
+    "department": "Бухгалтерия",
+    "city": "Уральск",
+    "staffCategory": "ap",
+    "status": "active"
+  },
+  {
+    "id": "E030",
+    "fullName": "Демченко Нурлан",
+    "position": "HR-бизнес-партнёр",
+    "department": "Отдел персонала",
+    "city": "Актобе",
+    "staffCategory": "ap",
+    "status": "active"
+  },
+  {
+    "id": "E031",
+    "fullName": "Нуржанов Айдар",
+    "position": "Инженер связи",
+    "department": "Служба эксплуатации сетей",
+    "city": "Атырау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E032",
+    "fullName": "Федорова Дина",
+    "position": "Старший специалист",
+    "department": "Центр обслуживания клиентов",
+    "city": "Атырау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E033",
+    "fullName": "Ермеков Марат",
+    "position": "Менеджер по продажам",
+    "department": "Отдел продаж B2B",
+    "city": "Атырау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E034",
+    "fullName": "Оразов Руслан",
+    "position": "Главный специалист",
+    "department": "Бухгалтерия",
+    "city": "Атырау",
+    "staffCategory": "ap",
+    "status": "dismissed"
+  },
+  {
+    "id": "E035",
+    "fullName": "Хасенова Гульнара",
+    "position": "Специалист по персоналу",
+    "department": "Отдел персонала",
+    "city": "Атырау",
+    "staffCategory": "ap",
+    "status": "active"
+  },
+  {
+    "id": "E036",
+    "fullName": "Жумабаев Канат",
+    "position": "Старший инженер",
+    "department": "Служба эксплуатации сетей",
+    "city": "Актау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E037",
+    "fullName": "Петренко Олжас",
+    "position": "Специалист по работе с клиентами",
+    "department": "Центр обслуживания клиентов",
+    "city": "Актау",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E038",
+    "fullName": "Шайкенова Балжан",
+    "position": "Ведущий менеджер",
+    "department": "Отдел продаж B2B",
+    "city": "Уральск",
+    "staffCategory": "pp",
+    "status": "active"
+  },
+  {
+    "id": "E039",
+    "fullName": "Иманов Жандос",
+    "position": "Бухгалтер",
+    "department": "Бухгалтерия",
+    "city": "Уральск",
+    "staffCategory": "ap",
+    "status": "active"
+  },
+  {
+    "id": "E040",
+    "fullName": "Рахимов Нурлан",
+    "position": "HR-бизнес-партнёр",
+    "department": "Отдел персонала",
+    "city": "Актобе",
+    "staffCategory": "ap",
+    "status": "active"
+  }
+]

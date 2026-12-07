@@ -1,0 +1,152 @@
+[
+  {
+    "from": "Атырау",
+    "to": "Актау",
+    "transport": "rail"
+  },
+  {
+    "from": "Атырау",
+    "to": "Уральск",
+    "transport": "rail"
+  },
+  {
+    "from": "Атырау",
+    "to": "Актобе",
+    "transport": "rail"
+  },
+  {
+    "from": "Атырау",
+    "to": "Астана",
+    "transport": "flight"
+  },
+  {
+    "from": "Атырау",
+    "to": "Алматы",
+    "transport": "flight"
+  },
+  {
+    "from": "Актау",
+    "to": "Атырау",
+    "transport": "rail"
+  },
+  {
+    "from": "Актау",
+    "to": "Уральск",
+    "transport": "flight"
+  },
+  {
+    "from": "Актау",
+    "to": "Актобе",
+    "transport": "flight"
+  },
+  {
+    "from": "Актау",
+    "to": "Астана",
+    "transport": "flight"
+  },
+  {
+    "from": "Актау",
+    "to": "Алматы",
+    "transport": "flight"
+  },
+  {
+    "from": "Уральск",
+    "to": "Атырау",
+    "transport": "rail"
+  },
+  {
+    "from": "Уральск",
+    "to": "Актау",
+    "transport": "flight"
+  },
+  {
+    "from": "Уральск",
+    "to": "Актобе",
+    "transport": "rail"
+  },
+  {
+    "from": "Уральск",
+    "to": "Астана",
+    "transport": "flight"
+  },
+  {
+    "from": "Уральск",
+    "to": "Алматы",
+    "transport": "flight"
+  },
+  {
+    "from": "Актобе",
+    "to": "Атырау",
+    "transport": "rail"
+  },
+  {
+    "from": "Актобе",
+    "to": "Актау",
+    "transport": "flight"
+  },
+  {
+    "from": "Актобе",
+    "to": "Уральск",
+    "transport": "rail"
+  },
+  {
+    "from": "Актобе",
+    "to": "Астана",
+    "transport": "flight"
+  },
+  {
+    "from": "Актобе",
+    "to": "Алматы",
+    "transport": "flight"
+  },
+  {
+    "from": "Астана",
+    "to": "Атырау",
+    "transport": "flight"
+  },
+  {
+    "from": "Астана",
+    "to": "Актау",
+    "transport": "flight"
+  },
+  {
+    "from": "Астана",
+    "to": "Уральск",
+    "transport": "flight"
+  },
+  {
+    "from": "Астана",
+    "to": "Актобе",
+    "transport": "flight"
+  },
+  {
+    "from": "Астана",
+    "to": "Алматы",
+    "transport": "flight"
+  },
+  {
+    "from": "Алматы",
+    "to": "Атырау",
+    "transport": "flight"
+  },
+  {
+    "from": "Алматы",
+    "to": "Актау",
+    "transport": "flight"
+  },
+  {
+    "from": "Алматы",
+    "to": "Уральск",
+    "transport": "flight"
+  },
+  {
+    "from": "Алматы",
+    "to": "Актобе",
+    "transport": "flight"
+  },
+  {
+    "from": "Алматы",
+    "to": "Астана",
+    "transport": "flight"
+  }
+]
