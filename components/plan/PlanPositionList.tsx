@@ -85,6 +85,7 @@ function PositionRows({ position, plan, employeeById, canEdit, onExcludePosition
   const participants = excluded ? [] : activeParticipants(position, plan.exclusions);
   const costs = participants.map((person) => calculateParticipant(position, person, data.rates, data.travel));
   const [positionReason, setPositionReason] = useState("");
+  const [positionError, setPositionError] = useState("");
   const [participantReasons, setParticipantReasons] = useState<Record<string, string>>({});
   const total = (key: "training" | "travel" | "sba" | "total") => costs.reduce((sum, cost) => sum + cost[key], 0);
   const reasonForPosition = plan.exclusions.find((item) => item.positionId === position.id && !item.employeeId)?.reason;
@@ -133,8 +134,11 @@ function PositionRows({ position, plan, employeeById, canEdit, onExcludePosition
                 />;
               })}
             </div>}
-          {canEdit && !excluded && <form className="mt-3 flex flex-col gap-2 border-t border-slate-200 pt-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); onExcludePosition(position, positionReason); }}>
-            <input aria-label="Причина исключения позиции" className={INPUT + " h-9 flex-1"} placeholder="Причина исключения всей позиции" value={positionReason} onChange={(event) => setPositionReason(event.target.value)} />
+          {canEdit && !excluded && <form className="mt-3 flex flex-col gap-2 border-t border-slate-200 pt-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); if (!positionReason.trim()) { setPositionError("Укажите причину исключения позиции."); onExcludePosition(position, positionReason); return; } setPositionError(""); onExcludePosition(position, positionReason); }}>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <input aria-label="Причина исключения позиции" aria-invalid={Boolean(positionError)} className={`${INPUT} h-9 ${positionError ? "border-rose-400" : ""}`} placeholder="Причина исключения всей позиции" value={positionReason} onChange={(event) => { setPositionReason(event.target.value); if (event.target.value.trim()) setPositionError(""); }} />
+              {positionError && <p role="alert" className="text-sm text-rose-700">{positionError}</p>}
+            </div>
             <Button type="submit" variant="danger"><X className="h-4 w-4" />Исключить позицию</Button>
           </form>}
         </details>
@@ -153,14 +157,18 @@ function ParticipantRow({ person, employee, cost, position, canEdit, reason, onR
   onReasonChange: (reason: string) => void;
   onExclude: Props["onExcludeParticipant"];
 }) {
+  const [reasonError, setReasonError] = useState("");
   return <div className="flex flex-col gap-2 rounded-md border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
     <div>
       <p className="text-sm font-semibold">{employee?.fullName ?? person.employeeId}<span className="ml-2 text-xs font-normal text-slate-500">{person.employeeId} · {categoryName(person.category)} · {employee?.city}</span></p>
       <p className="mt-1 text-xs text-slate-600">Обучение {money(cost.training)} + поездка {money(cost.travel)} + СБА {money(cost.sba)} = <strong>{money(cost.total)}</strong></p>
     </div>
-    {canEdit && <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); onExclude(position, person.employeeId, reason); }}>
-      <input aria-label={`Причина исключения: ${employee?.fullName}`} className={INPUT + " h-9 min-w-48"} placeholder="Причина исключения" value={reason} onChange={(event) => onReasonChange(event.target.value)} />
-      <Button type="submit" variant="danger" className="px-3">Исключить</Button>
+    {canEdit && <form className="flex min-w-0 flex-col gap-1 sm:w-auto" onSubmit={(event) => { event.preventDefault(); if (!reason.trim()) { setReasonError("Укажите причину исключения участника."); onExclude(position, person.employeeId, reason); return; } setReasonError(""); onExclude(position, person.employeeId, reason); }}>
+      <div className="flex min-w-0 gap-2">
+        <input aria-label={`Причина исключения: ${employee?.fullName}`} aria-invalid={Boolean(reasonError)} className={`${INPUT} h-9 min-w-0 flex-1 sm:min-w-48`} placeholder="Причина исключения" value={reason} onChange={(event) => { onReasonChange(event.target.value); if (event.target.value.trim()) setReasonError(""); }} />
+        <Button type="submit" variant="danger" className="shrink-0 px-3">Исключить</Button>
+      </div>
+      {reasonError && <p role="alert" className="text-sm text-rose-700">{reasonError}</p>}
     </form>}
   </div>;
 }
