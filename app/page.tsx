@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import ExcelJS from "exceljs";
-import { formatPlanMoneyCells } from "@/lib/excel";
-import { AlertTriangle, ArrowDownToLine, BadgeCheck, BookOpen, ChevronDown, CircleHelp, ClipboardList, Clock3, FilePlus2, History, LockKeyhole, Send, UserRoundCog, Users, X } from "lucide-react";
+import { createPlanWorkbook } from "@/lib/export-plan";
+import { AlertTriangle, ArrowDownToLine, BadgeCheck, CircleHelp, ClipboardList, Clock3, FilePlus2, History, LockKeyhole, Send, UserRoundCog, Users, X } from "lucide-react";
 import { Badge, Button, Card, Field, INPUT, MONTHS, money, Table } from "@/components/ui";
+import { PlanPositionList } from "@/components/plan/PlanPositionList";
 import { data } from "@/lib/data";
 import { activeParticipants, buildInitialPlan, calculateParticipant, calculatePlan, emptyPlan, formatMonth, isOverBudget, normalizeExternalName, type PlanPosition, type PlanState } from "@/lib/plan";
 import type { StaffCategory } from "@/lib/types";
@@ -24,9 +24,6 @@ export default function Home() {
   const [storageLoaded, setStorageLoaded] = useState(false);
   const saveQueue = useRef(Promise.resolve());
   const [role, setRole] = useState<Role>("manager");
-  const [monthFilter, setMonthFilter] = useState("all");
-  const [academyFilter, setAcademyFilter] = useState("all");
-  const [departmentFilter, setDepartmentFilter] = useState("all");
   const [showAdd, setShowAdd] = useState(false);
   const [manualFormat, setManualFormat] = useState<"offline" | "online">("offline");
   const [approvalOpen, setApprovalOpen] = useState(false);
@@ -46,13 +43,6 @@ export default function Home() {
       return cost.routeMissing ? [{ position, person }] : [];
     });
   });
-  const filteredPositions = plan.positions.filter((position) => {
-    const employees = activeParticipants(position, plan.exclusions).map((person) => employeeById.get(person.employeeId)).filter(Boolean);
-    return (monthFilter === "all" || position.month === Number(monthFilter)) &&
-      (academyFilter === "all" || position.academy === academyFilter) &&
-      (departmentFilter === "all" || employees.some((employee) => employee?.department === departmentFilter));
-  });
-
   useEffect(() => {
     let active = true;
     fetch("/api/plan", { cache: "no-store" })
@@ -138,35 +128,7 @@ export default function Home() {
   }
 
   async function exportExcel() {
-    const workbook = new ExcelJS.Workbook();
-    workbook.creator = "KTCU LMS";
-    workbook.created = new Date();
-    const sheet = workbook.addWorksheet("ЕППК 2027", { views: [{ state: "frozen", ySplit: 1 }] });
-    sheet.columns = [
-      { header: "Курс", key: "title", width: 40 }, { header: "Академия", key: "academy", width: 28 },
-      { header: "Формат", key: "format", width: 14 }, { header: "Город", key: "city", width: 16 },
-      { header: "Месяц", key: "month", width: 16 }, { header: "Участники", key: "participants", width: 14 },
-      { header: "Обучение, ₸", key: "training", width: 18 }, { header: "Командировка, ₸", key: "travel", width: 20 },
-      { header: "СБА, ₸", key: "sba", width: 14 }, { header: "Итого, ₸", key: "total", width: 18 },
-    ];
-    const visible = plan.positions.filter((position) => !plan.exclusions.some((item) => item.positionId === position.id && !item.employeeId));
-    for (const position of visible) {
-      const members = activeParticipants(position, plan.exclusions);
-      if (!members.length) continue;
-      const values = members.map((person) => calculateParticipant(position, person, data.rates, data.travel));
-      sheet.addRow({ title: position.title, academy: position.academy, format: position.format === "online" ? "Онлайн" : "Очно", city: position.city ?? "—", month: formatMonth(position.month), participants: members.length, training: values.reduce((sum, cost) => sum + cost.training, 0), travel: values.reduce((sum, cost) => sum + cost.travel, 0), sba: values.reduce((sum, cost) => sum + cost.sba, 0), total: values.reduce((sum, cost) => sum + cost.total, 0) });
-      for (const person of members) {
-        const employee = employeeById.get(person.employeeId);
-        const cost = calculateParticipant(position, person, data.rates, data.travel);
-        sheet.addRow({ title: `  ${employee?.fullName ?? person.employeeId} · ${categoryName(person.category)}${cost.routeMissing ? " · НЕТ МАРШРУТА" : ""}`, academy: employee?.department ?? "", format: "Участник", city: employee?.city ?? "", month: "", participants: 1, training: cost.training, travel: cost.travel, sba: cost.sba, total: cost.total });
-      }
-    }
-    sheet.addRow({});
-    sheet.addRow(["Итоги по статьям", "Категория", "Лимит, ₸", "Обучение, ₸", "Командировка, ₸", "СБА, ₸", "Итого, ₸", "Остаток / превышение, ₸"]);
-    for (const category of ["pp", "ap"] as const) { const article = totals.articles[category]; sheet.addRow(["", categoryName(category), totals.budgets[category], article.training, article.travel, article.sba, article.total, totals.budgets[category] - article.total]); }
-    sheet.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
-    sheet.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0D2742" } };
-    formatPlanMoneyCells(sheet);
+    const workbook = createPlanWorkbook(plan, data.employees, data.rates, data.travel, totals);
     const buffer = await workbook.xlsx.writeBuffer();
     const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const link = document.createElement("a"); link.href = url; link.download = `ЕППК_${data.rates.year}_${plan.status === "approved" ? "утвержденный" : "текущий"}.xlsx`; link.click(); URL.revokeObjectURL(url);
@@ -218,12 +180,7 @@ export default function Home() {
         </form>
       </Card>}
 
-      <Card title="Позиции единого плана" icon={<BookOpen className="h-5 w-5 text-sky-600" />}>
-        <div className="mb-4 flex flex-wrap gap-2"><select aria-label="Фильтр по месяцу" className={INPUT.replace("w-full", "w-auto")} value={monthFilter} onChange={(event) => setMonthFilter(event.target.value)}><option value="all">Все месяцы</option>{MONTHS.map((month, index) => <option key={month} value={index + 1}>{month}</option>)}</select><select aria-label="Фильтр по академии" className={INPUT.replace("w-full", "w-auto max-w-64")} value={academyFilter} onChange={(event) => setAcademyFilter(event.target.value)}><option value="all">Все академии</option>{[...new Set(plan.positions.map((position) => position.academy))].sort().map((academy) => <option key={academy}>{academy}</option>)}</select><select aria-label="Фильтр по подразделению" className={INPUT.replace("w-full", "w-auto max-w-64")} value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option value="all">Все подразделения</option>{[...new Set(data.employees.map((employee) => employee.department))].sort().map((department) => <option key={department}>{department}</option>)}</select><span className="ml-auto self-center text-xs text-slate-500">Показано: {filteredPositions.length} из {plan.positions.length}</span></div>
-        <Table head={[{ label: "Курс и академия" }, { label: "Формат / город" }, { label: "Месяц" }, { label: "Участники", align: "right" }, { label: "Обучение", align: "right" }, { label: "Командировка", align: "right" }, { label: "СБА", align: "right" }, { label: "Итого", align: "right" }]}>
-          {filteredPositions.length === 0 ? <tr><td colSpan={8} className="px-4 py-12 text-center text-sm text-slate-500">По выбранным фильтрам позиций нет.</td></tr> : filteredPositions.map((position) => <PositionRow key={position.id} position={position} plan={plan} canEdit={canEdit} employeeById={employeeById} onExcludePosition={excludePosition} onExcludeParticipant={excludeParticipant} />)}
-        </Table>
-      </Card>
+      <PlanPositionList positions={plan.positions} plan={plan} employees={data.employees} canEdit={canEdit} onExcludePosition={excludePosition} onExcludeParticipant={excludeParticipant} />
 
       <div className="grid gap-6 lg:grid-cols-[1.2fr_.8fr]">
         <Card title="Сводка по статьям бюджета" icon={<Users className="h-5 w-5 text-sky-600" />}>
@@ -252,17 +209,4 @@ function BudgetCard({ category, totals }: { category: StaffCategory; totals: Ret
   const exceeded = article.total > totals.budgets[category];
   const ratio = totals.budgets[category] ? Math.min(article.total / totals.budgets[category] * 100, 100) : 0;
   return <Card><div className="flex items-center justify-between gap-2"><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Бюджет · {categoryName(category)}</p><span className="whitespace-nowrap"><Badge tone={exceeded ? "danger" : "success"}>{exceeded ? `+${money(article.total - totals.budgets[category])}` : `из ${money(totals.budgets[category])}`}</Badge></span></div><p className="mt-3 whitespace-nowrap text-2xl font-bold tabular-nums">{money(article.total)}</p><div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div className={`h-full rounded-full ${exceeded ? "bg-rose-500" : "bg-sky-600"}`} style={{ width: `${ratio}%` }} /></div><p className="mt-2 text-xs text-slate-500">{categoryDescription(category)} · {Math.round(totals.budgets[category] ? article.total / totals.budgets[category] * 100 : 0)}% лимита</p></Card>;
-}
-
-function PositionRow({ position, plan, canEdit, employeeById, onExcludePosition, onExcludeParticipant }: { position: PlanPosition; plan: PlanState; canEdit: boolean; employeeById: Map<string, (typeof data.employees)[number]>; onExcludePosition: (position: PlanPosition, reason: string) => void; onExcludeParticipant: (position: PlanPosition, employeeId: string, reason: string) => void }) {
-  const positionExcluded = plan.exclusions.some((item) => item.positionId === position.id && !item.employeeId);
-  const participants = positionExcluded ? [] : activeParticipants(position, plan.exclusions);
-  const costs = participants.map((participant) => calculateParticipant(position, participant, data.rates, data.travel));
-  const sum = (key: "training" | "travel" | "sba" | "total") => costs.reduce((total, cost) => total + cost[key], 0);
-  const [excludeReason, setExcludeReason] = useState("");
-  const [participantReasons, setParticipantReasons] = useState<Record<string, string>>({});
-  return <>
-    <tr className={`align-top transition-colors hover:bg-slate-50/70 ${positionExcluded ? "opacity-55" : ""}`}><td className="min-w-64 px-4 py-3"><p className="font-semibold text-slate-900">{position.title}{position.manual && <span className="ml-2 rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-sky-700">Добавлено вручную</span>}{positionExcluded && <span className="ml-2 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">Исключена</span>}</p><p className="mt-1 text-xs text-slate-500">{position.academy} · {position.hours} ч. · {position.purchaseType}</p></td><td className="px-4 py-3 text-sm"><span>{position.format === "online" ? "Онлайн" : "Очно"}</span><span className="mt-1 block text-xs text-slate-500">{position.city ?? "Все города"}</span></td><td className="whitespace-nowrap px-4 py-3 text-sm capitalize">{formatMonth(position.month)}</td><td className="px-4 py-3 text-right tabular-nums">{participants.length}</td><td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{money(sum("training"))}</td><td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{money(sum("travel"))}</td><td className="whitespace-nowrap px-4 py-3 text-right tabular-nums">{money(sum("sba"))}</td><td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums">{money(sum("total"))}</td></tr>
-    <tr className="bg-slate-50/70"><td colSpan={8} className="px-4 py-2"><details className="group"><summary className="flex cursor-pointer list-none items-center gap-2 rounded px-1 py-1 text-xs font-semibold text-sky-800 transition-colors hover:bg-sky-50"><ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />{positionExcluded ? "Позиция исключена" : `Участники и расчёт · ${participants.length}`}</summary>{positionExcluded ? <p className="mt-2 text-sm text-slate-600">Причина: {plan.exclusions.find((item) => item.positionId === position.id && !item.employeeId)?.reason}</p> : <div className="mt-3 grid gap-2">{participants.map((participant, index) => { const employee = employeeById.get(participant.employeeId); const cost = costs[index]; return <div key={participant.employeeId} className="flex flex-col gap-2 rounded-md border border-slate-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-semibold">{employee?.fullName ?? participant.employeeId}<span className="ml-2 text-xs font-normal text-slate-500">{participant.employeeId} · {categoryName(participant.category)} · {employee?.city}</span></p><p className="mt-1 text-xs text-slate-600">Обучение {money(cost.training)} + поездка {money(cost.travel)} + СБА {money(cost.sba)} = <strong>{money(cost.total)}</strong></p></div>{canEdit && <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); onExcludeParticipant(position, participant.employeeId, participantReasons[participant.employeeId] ?? ""); }}><input aria-label={`Причина исключения: ${employee?.fullName}`} className={INPUT + " h-9 min-w-48"} placeholder="Причина исключения" value={participantReasons[participant.employeeId] ?? ""} onChange={(event) => setParticipantReasons({ ...participantReasons, [participant.employeeId]: event.target.value })} /><Button type="submit" variant="danger" className="h-10 px-3">Исключить</Button></form>}</div>; })}</div>}{canEdit && !positionExcluded && <form className="mt-3 flex flex-col gap-2 border-t border-slate-200 pt-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); onExcludePosition(position, excludeReason); }}><input aria-label="Причина исключения позиции" className={INPUT + " h-9 flex-1"} placeholder="Причина исключения всей позиции" value={excludeReason} onChange={(event) => setExcludeReason(event.target.value)} /><Button type="submit" variant="danger" className="h-10"><X className="h-4 w-4" />Исключить позицию</Button></form>}</details></td></tr>
-  </>;
 }
