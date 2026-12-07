@@ -78,7 +78,7 @@ export const INPUT = "h-10 w-full rounded-md border border-slate-200 bg-white px
 const MONEY = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
 /** 1250000 → «1 250 000 ₸» */
 export function money(value: number) {
-  return `${MONEY.format(value)} ₸`;
+  return `${MONEY.format(value)}\u00a0₸`;
 }
 
 export const MONTHS = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];

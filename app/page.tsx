@@ -565,7 +565,7 @@ export default function Home() {
                     <p className="mt-1 text-xs text-slate-500">
                       {inputs.source === "approval"
                         ? "Ставки и бюджет на дату утверждения"
-                        : "Справочники зафиксированы при создании архива старой редакции"}
+                        : "Для старой редакции сохранены справочники, доступные при переносе в архив"}
                     </p>
                   </div>
                   <Button variant="secondary" onClick={() => void exportApprovedRevision(revision)}>
