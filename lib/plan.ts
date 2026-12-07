@@ -19,6 +19,8 @@ export type PlanPosition = {
 export type MissingCourse = { idpId: string; employeeId: string; courseId: string; month: number };
 export type Exclusion = { positionId: string; employeeId?: string; reason: string; at: string; by: string };
 export type PlanHistoryEntry = { id: string; type: string; text: string; by: string; at: string };
+export type PlanCalculationInputs = { rates: Rates; travel: Route[]; budget: Budget };
+export type PlanCalculationSnapshot = PlanCalculationInputs & { capturedAt: string; source: "approval" | "legacy-baseline" };
 export type ApprovedPlanRevision = {
   revision: number;
   approvedAt: string;
@@ -27,6 +29,7 @@ export type ApprovedPlanRevision = {
   history: PlanHistoryEntry[];
   approvalNote: string;
   returnComment: string;
+  calculationSnapshot: PlanCalculationSnapshot;
 };
 export type PlanState = {
   status: "draft" | "review" | "approved" | "returned";
@@ -37,7 +40,11 @@ export type PlanState = {
   returnComment: string;
   revision?: number;
   approvedRevisions?: ApprovedPlanRevision[];
+  approvedSnapshot?: PlanCalculationSnapshot;
 };
+export function calculationInputsForPlan(plan: Pick<PlanState, "status" | "approvedSnapshot">, currentInputs: PlanCalculationInputs): PlanCalculationInputs {
+  return plan.status === "approved" && plan.approvedSnapshot ? plan.approvedSnapshot : currentInputs;
+}
 export type ParticipantCost = { training: number; travel: number; sba: number; total: number; routeMissing?: boolean };
 export type PositionTotals = { training: number; travel: number; sba: number; total: number };
 export type PlanTotals = PositionTotals & { participants: number; articles: Record<StaffCategory, PositionTotals>; budgets: Record<StaffCategory, number> };

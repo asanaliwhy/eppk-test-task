@@ -6,7 +6,7 @@ import { AlertTriangle, ArrowDownToLine, BadgeCheck, CircleHelp, ClipboardList, 
 import { Badge, Button, Card, Field, INPUT, MONTHS, money, Table } from "@/components/ui";
 import { PlanPositionList } from "@/components/plan/PlanPositionList";
 import { data } from "@/lib/data";
-import { activeParticipants, buildInitialPlan, calculatePlan, emptyPlan, findMissingRoutes, formatMonth, isOverBudget, normalizeExternalName, type ApprovedPlanRevision, type PlanPosition, type PlanState } from "@/lib/plan";
+import { activeParticipants, buildInitialPlan, calculatePlan, calculationInputsForPlan, emptyPlan, findMissingRoutes, formatMonth, isOverBudget, normalizeExternalName, type ApprovedPlanRevision, type PlanCalculationInputs, type PlanCalculationSnapshot, type PlanPosition, type PlanState } from "@/lib/plan";
 import type { StaffCategory } from "@/lib/types";
 
 const seeded = buildInitialPlan(data.employees, data.courses, data.idps);
@@ -36,9 +36,10 @@ export default function Home() {
   const plan = saved ?? initial;
   const canEdit = storageLoaded && plan.status === "draft" && role === "manager";
   const employeeById = useMemo(() => new Map(data.employees.map((employee) => [employee.id, employee])), []);
-  const totals = useMemo(() => calculatePlan(plan.positions, plan.exclusions, data.rates, data.travel, data.budget), [plan]);
+  const calculationInputs = useMemo<PlanCalculationInputs>(() => calculationInputsForPlan(plan, { rates: data.rates, travel: data.travel, budget: data.budget }), [plan.status, plan.approvedSnapshot]);
+  const totals = useMemo(() => calculatePlan(plan.positions, plan.exclusions, calculationInputs.rates, calculationInputs.travel, calculationInputs.budget), [plan, calculationInputs]);
   const overBudget = isOverBudget(totals);
-  const routeGaps = findMissingRoutes(plan.positions, plan.exclusions, data.travel);
+  const routeGaps = findMissingRoutes(plan.positions, plan.exclusions, calculationInputs.travel);
   useEffect(() => {
     let active = true;
     fetch("/api/plan", { cache: "no-store" })
@@ -124,17 +125,17 @@ export default function Home() {
   }
 
   async function exportExcel() {
-    await downloadPlanExcel(plan, `ЕППК_${data.rates.year}_${plan.status === "approved" ? "утвержденный" : "текущий"}_редакция_${plan.revision ?? 1}.xlsx`);
+    await downloadPlanExcel(plan, `ЕППК_${calculationInputs.rates.year}_${plan.status === "approved" ? "утвержденный" : "текущий"}_редакция_${plan.revision ?? 1}.xlsx`, calculationInputs);
   }
 
   async function exportApprovedRevision(revision: ApprovedPlanRevision) {
-    const archivedPlan: PlanState = { status: "approved", revision: revision.revision, approvedRevisions: [], positions: revision.positions, exclusions: revision.exclusions, history: revision.history, approvalNote: revision.approvalNote, returnComment: revision.returnComment };
-    await downloadPlanExcel(archivedPlan, `ЕППК_${data.rates.year}_утвержденная_редакция_${revision.revision}.xlsx`);
+    const archivedPlan: PlanState = { status: "approved", revision: revision.revision, approvedRevisions: [], approvedSnapshot: revision.calculationSnapshot, positions: revision.positions, exclusions: revision.exclusions, history: revision.history, approvalNote: revision.approvalNote, returnComment: revision.returnComment };
+    await downloadPlanExcel(archivedPlan, `ЕППК_${revision.calculationSnapshot.rates.year}_утвержденная_редакция_${revision.revision}.xlsx`, revision.calculationSnapshot);
   }
 
-  async function downloadPlanExcel(planToExport: PlanState, filename: string) {
-    const exportTotals = calculatePlan(planToExport.positions, planToExport.exclusions, data.rates, data.travel, data.budget);
-    const workbook = createPlanWorkbook(planToExport, data.employees, data.rates, data.travel, exportTotals);
+  async function downloadPlanExcel(planToExport: PlanState, filename: string, inputs: PlanCalculationInputs = calculationInputs) {
+    const exportTotals = calculatePlan(planToExport.positions, planToExport.exclusions, inputs.rates, inputs.travel, inputs.budget);
+    const workbook = createPlanWorkbook(planToExport, data.employees, inputs.rates, inputs.travel, exportTotals);
     const buffer = await workbook.xlsx.writeBuffer();
     const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const link = document.createElement("a"); link.href = url; link.download = filename; link.click(); URL.revokeObjectURL(url);
@@ -143,6 +144,11 @@ export default function Home() {
   function createNewRevision() {
     if (plan.status !== "approved" || role !== "manager") return;
     const currentRevision = plan.revision ?? (plan.approvedRevisions?.length ?? 0) + 1;
+    const calculationSnapshot: PlanCalculationSnapshot = plan.approvedSnapshot ?? {
+      ...calculationInputs,
+      capturedAt: new Date().toISOString(),
+      source: "legacy-baseline",
+    };
     const archivedRevision: ApprovedPlanRevision = {
       revision: currentRevision,
       approvedAt: plan.history.find((item) => item.type === "approve")?.at ?? plan.history[0]?.at ?? new Date().toISOString(),
@@ -151,11 +157,13 @@ export default function Home() {
       history: plan.history,
       approvalNote: plan.approvalNote,
       returnComment: plan.returnComment,
+      calculationSnapshot,
     };
     record(`Создана редакция №${currentRevision + 1} на основе утверждённой редакции №${currentRevision}`, "new-revision", {
       status: "draft",
       revision: currentRevision + 1,
       approvedRevisions: [...(plan.approvedRevisions ?? []), archivedRevision],
+      approvedSnapshot: undefined,
       approvalNote: "",
       returnComment: "",
     });
@@ -185,10 +193,10 @@ export default function Home() {
       {message && <div role={message.tone === "error" ? "alert" : "status"} aria-live={message.tone === "error" ? "assertive" : "polite"} className={`fixed bottom-4 left-4 right-4 z-[60] mx-auto flex max-w-xl items-start justify-between gap-3 rounded-md border px-4 py-3 text-sm shadow-lg ${message.tone === "error" ? "border-rose-200 bg-rose-50 text-rose-900" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}><span className="min-w-0 break-words">{message.text}</span><button className="shrink-0 rounded p-1 hover:bg-black/5" aria-label="Закрыть уведомление" onClick={() => setMessage(null)}><X className="h-4 w-4" /></button></div>}
 
       {plan.status === "returned" && <div className="rounded-lg border border-rose-200 bg-rose-50 p-4"><div className="flex gap-3"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" /><div><p className="font-semibold text-rose-900">План возвращён на доработку</p><p className="mt-1 text-sm text-rose-800">Комментарий: {plan.returnComment}</p>{role === "manager" && <Button className="mt-3" onClick={() => record("План возвращён в черновик для доработки", "reopen", { status: "draft", returnComment: "" })}>Вернуть в черновик</Button>}</div></div></div>}
-      {plan.status === "review" && <div className="rounded-lg border border-amber-200 bg-amber-50 p-4"><p className="font-semibold text-amber-900">План ожидает решения согласующего</p>{plan.approvalNote && <p className="mt-1 text-sm text-amber-800">Пояснение по бюджету: {plan.approvalNote}</p>}{role === "approver" && <div className="mt-4 flex flex-wrap gap-2"><Button onClick={() => record("План утверждён", "approve", { status: "approved" })}><BadgeCheck className="h-4 w-4" />Утвердить план</Button><Button variant="danger" onClick={() => { if (!returnComment.trim()) { setMessage({ text: "Добавьте комментарий с причиной возврата.", tone: "error" }); return; } record(`План возвращён: ${returnComment.trim()}`, "return", { status: "returned", returnComment: returnComment.trim() }); setReturnComment(""); }}><AlertTriangle className="h-4 w-4" />Вернуть на доработку</Button><input aria-label="Комментарий к возврату" className={INPUT + " min-w-56 flex-1"} placeholder="Комментарий обязателен для возврата" value={returnComment} onChange={(event) => setReturnComment(event.target.value)} /></div>}</div>}
+      {plan.status === "review" && <div className="rounded-lg border border-amber-200 bg-amber-50 p-4"><p className="font-semibold text-amber-900">План ожидает решения согласующего</p>{plan.approvalNote && <p className="mt-1 text-sm text-amber-800">Пояснение по бюджету: {plan.approvalNote}</p>}{role === "approver" && <div className="mt-4 flex flex-wrap gap-2"><Button onClick={() => record("План утверждён", "approve", { status: "approved", approvedSnapshot: { rates: data.rates, travel: data.travel, budget: data.budget, capturedAt: new Date().toISOString(), source: "approval" } })}><BadgeCheck className="h-4 w-4" />Утвердить план</Button><Button variant="danger" onClick={() => { if (!returnComment.trim()) { setMessage({ text: "Добавьте комментарий с причиной возврата.", tone: "error" }); return; } record(`План возвращён: ${returnComment.trim()}`, "return", { status: "returned", returnComment: returnComment.trim() }); setReturnComment(""); }}><AlertTriangle className="h-4 w-4" />Вернуть на доработку</Button><input aria-label="Комментарий к возврату" className={INPUT + " min-w-56 flex-1"} placeholder="Комментарий обязателен для возврата" value={returnComment} onChange={(event) => setReturnComment(event.target.value)} /></div>}</div>}
       {plan.status === "approved" && role === "manager" && <div className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold text-emerald-950">Редакция №{plan.revision ?? 1} утверждена и сохранена</p><p className="mt-1 text-sm text-emerald-800">Создайте новую редакцию для изменений. Эта утверждённая версия останется в архиве без изменений.</p></div><Button className="shrink-0" onClick={createNewRevision}><CopyPlus className="h-4 w-4" />Создать новую редакцию</Button></div>}
 
-      {(plan.approvedRevisions?.length ?? 0) > 0 && <Card title="Архив утверждённых редакций" icon={<History className="h-5 w-5 text-sky-700" />}><ul className="space-y-3">{[...(plan.approvedRevisions ?? [])].reverse().map((revision) => { const revisionTotals = calculatePlan(revision.positions, revision.exclusions, data.rates, data.travel, data.budget); return <li key={revision.revision} className="flex flex-col gap-2 rounded-md border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold">Утверждённая редакция №{revision.revision}</p><p className="text-sm text-slate-600">{new Date(revision.approvedAt).toLocaleString("ru-RU")} · {revision.positions.length} позиций · {revisionTotals.participants} участий · {money(revisionTotals.total)}</p></div><Button variant="secondary" onClick={() => void exportApprovedRevision(revision)}><ArrowDownToLine className="h-4 w-4" />Скачать Excel</Button></li>; })}</ul></Card>}
+      {(plan.approvedRevisions?.length ?? 0) > 0 && <Card title="Архив утверждённых редакций" icon={<History className="h-5 w-5 text-sky-700" />}><ul className="space-y-3">{[...(plan.approvedRevisions ?? [])].reverse().map((revision) => { const inputs = revision.calculationSnapshot; const revisionTotals = calculatePlan(revision.positions, revision.exclusions, inputs.rates, inputs.travel, inputs.budget); return <li key={revision.revision} className="flex flex-col gap-2 rounded-md border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold">Утверждённая редакция №{revision.revision}</p><p className="text-sm text-slate-600">{new Date(revision.approvedAt).toLocaleString("ru-RU")} · {revision.positions.length} позиций · {revisionTotals.participants} участий · {money(revisionTotals.total)}</p><p className="mt-1 text-xs text-slate-500">{inputs.source === "approval" ? "Ставки и бюджет на дату утверждения" : "Справочники зафиксированы при создании архива старой редакции"}</p></div><Button variant="secondary" onClick={() => void exportApprovedRevision(revision)}><ArrowDownToLine className="h-4 w-4" />Скачать Excel</Button></li>; })}</ul></Card>}
 
       <section aria-label="Сводка плана" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card><div className="flex items-start justify-between"><div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Итого по плану</p><p className="mt-2 text-2xl font-bold tabular-nums">{money(totals.total)}</p></div><span className="rounded-md bg-sky-50 p-2 text-sky-700"><ClipboardList className="h-5 w-5" /></span></div><p className="mt-2 text-xs text-slate-500">{totals.participants} участий · {plan.positions.filter((position) => !plan.exclusions.some((item) => item.positionId === position.id && !item.employeeId)).length} позиций</p></Card>

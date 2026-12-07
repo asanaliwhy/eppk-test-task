@@ -3,6 +3,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GET, PUT } from "@/app/api/plan/route";
+import { data } from "@/lib/data";
+
+const approvalInputs = { rates: data.rates, travel: data.travel, budget: data.budget };
+const approvalSnapshot = { ...approvalInputs, capturedAt: "2026-12-07T10:30:00.000Z", source: "approval" as const };
 
 const sampleState = {
   status: "draft",
@@ -50,7 +54,7 @@ describe("SQLite-хранилище ЕППК", () => {
     await PUT(new Request("http://localhost/api/plan", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sampleState) }));
     const review = { ...sampleState, status: "review" };
     expect((await PUT(new Request("http://localhost/api/plan", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(review) }))).status).toBe(200);
-    const approved = { ...review, status: "approved" };
+    const approved = { ...review, status: "approved", approvedSnapshot: approvalSnapshot };
     expect((await PUT(new Request("http://localhost/api/plan", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(approved) }))).status).toBe(200);
 
     const changed = { ...approved, approvalNote: "Изменение после утверждения" };
@@ -62,7 +66,7 @@ describe("SQLite-хранилище ЕППК", () => {
   it("сохраняет утверждённую редакцию в архиве и открывает следующий черновик", async () => {
     const draft = { ...sampleState, revision: 1, approvedRevisions: [] };
     const review = { ...draft, status: "review" };
-    const approved = { ...review, status: "approved" };
+    const approved = { ...review, status: "approved", approvedSnapshot: approvalSnapshot };
     for (const state of [draft, review, approved]) {
       expect((await PUT(new Request("http://localhost/api/plan", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(state) }))).status).toBe(200);
     }
@@ -75,9 +79,11 @@ describe("SQLite-хранилище ЕППК", () => {
       history: approved.history,
       approvalNote: approved.approvalNote,
       returnComment: approved.returnComment,
+      calculationSnapshot: approvalSnapshot,
     };
+    const { approvedSnapshot: _approvedSnapshot, ...approvedBase } = approved;
     const newRevision = {
-      ...approved,
+      ...approvedBase,
       status: "draft",
       revision: 2,
       approvedRevisions: [snapshot],

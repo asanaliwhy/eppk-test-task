@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { data } from "@/lib/data";
-import { buildInitialPlan, calculateParticipant, calculatePlan, normalizeExternalName } from "@/lib/plan";
+import { buildInitialPlan, calculateParticipant, calculatePlan, calculationInputsForPlan, normalizeExternalName } from "@/lib/plan";
 
 describe("правила формирования ЕППК", () => {
   it("включает только работников с согласованными ИПР и активным статусом", () => {
@@ -85,6 +85,13 @@ describe("правила формирования ЕППК", () => {
     expect(totals.articles.ap.total).toBe(3_377_000);
     expect(totals.articles.pp.total - totals.budgets.pp).toBe(785_600);
     expect(totals.budgets.ap - totals.articles.ap.total).toBe(523_000);
+  });
+
+  it("использует сохранённые ставки и бюджет для утверждённой редакции", () => {
+    const current = { rates: data.rates, travel: data.travel, budget: data.budget };
+    const approvedSnapshot = { ...current, rates: { ...data.rates, flight: data.rates.flight + 10_000 }, capturedAt: "2026-12-07T10:00:00.000Z", source: "approval" as const };
+    expect(calculationInputsForPlan({ status: "approved", approvedSnapshot }, current)).toEqual(approvedSnapshot);
+    expect(calculationInputsForPlan({ status: "draft" }, current)).toBe(current);
   });
 
   it("разносит затраты по статье работника и исключает участника из итогов", () => {
