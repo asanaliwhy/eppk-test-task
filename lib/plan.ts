@@ -18,13 +18,25 @@ export type PlanPosition = {
 };
 export type MissingCourse = { idpId: string; employeeId: string; courseId: string; month: number };
 export type Exclusion = { positionId: string; employeeId?: string; reason: string; at: string; by: string };
+export type PlanHistoryEntry = { id: string; type: string; text: string; by: string; at: string };
+export type ApprovedPlanRevision = {
+  revision: number;
+  approvedAt: string;
+  positions: PlanPosition[];
+  exclusions: Exclusion[];
+  history: PlanHistoryEntry[];
+  approvalNote: string;
+  returnComment: string;
+};
 export type PlanState = {
   status: "draft" | "review" | "approved" | "returned";
   positions: PlanPosition[];
   exclusions: Exclusion[];
-  history: { id: string; type: string; text: string; by: string; at: string }[];
+  history: PlanHistoryEntry[];
   approvalNote: string;
   returnComment: string;
+  revision?: number;
+  approvedRevisions?: ApprovedPlanRevision[];
 };
 export type ParticipantCost = { training: number; travel: number; sba: number; total: number; routeMissing?: boolean };
 export type PositionTotals = { training: number; travel: number; sba: number; total: number };
@@ -120,7 +132,7 @@ export function calculatePlan(positions: PlanPosition[], exclusions: Exclusion[]
 }
 
 export function emptyPlan(): PlanState {
-  return { status: "draft", positions: [], exclusions: [], history: [], approvalNote: "", returnComment: "" };
+  return { status: "draft", positions: [], exclusions: [], history: [], approvalNote: "", returnComment: "", revision: 1, approvedRevisions: [] };
 }
 
 export function activeParticipants(position: PlanPosition, exclusions: Exclusion[]) {

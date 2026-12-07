@@ -28,4 +28,14 @@ describe("переходы согласования", () => {
     expect(validateWorkflowUpdate(plan("approved"), plan("draft"), false).ok).toBe(false);
     expect(validateWorkflowUpdate(plan("draft"), plan("approved"), false).ok).toBe(false);
   });
+  it("создаёт новую редакцию из утверждённой и сохраняет исходный снимок", () => {
+    const approval = { id: "approval", type: "approve", text: "План утверждён", by: "Согласующий", at: "2026-12-07T10:00:00.000Z" };
+    const approved = { ...plan("approved"), revision: 1, approvedRevisions: [], history: [approval] };
+    const snapshot = { revision: 1, approvedAt: approval.at, positions: approved.positions, exclusions: approved.exclusions, history: approved.history, approvalNote: "", returnComment: "" };
+    const created = { ...approved, status: "draft" as const, revision: 2, approvedRevisions: [snapshot], history: [{ id: "new-revision", type: "new-revision", text: "Создана редакция №2", by: "EX-менеджер", at: "2026-12-07T11:00:00.000Z" }, ...approved.history] };
+    expect(validateWorkflowUpdate(approved, created, false).ok).toBe(true);
+    expect(validateWorkflowUpdate(approved, { ...created, approvedRevisions: [] }, false).ok).toBe(false);
+    expect(validateWorkflowUpdate(approved, { ...created, approvedRevisions: [{ ...snapshot, approvalNote: "Изменено" }] }, false).ok).toBe(false);
+    expect(validateWorkflowUpdate(created, { ...created, revision: 3 }, false).ok).toBe(false);
+  });
 });

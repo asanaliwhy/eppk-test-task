@@ -59,6 +59,43 @@ describe("SQLite-хранилище ЕППК", () => {
     expect(await GET().then((result) => result.json())).toEqual({ state: approved });
   });
 
+  it("сохраняет утверждённую редакцию в архиве и открывает следующий черновик", async () => {
+    const draft = { ...sampleState, revision: 1, approvedRevisions: [] };
+    const review = { ...draft, status: "review" };
+    const approved = { ...review, status: "approved" };
+    for (const state of [draft, review, approved]) {
+      expect((await PUT(new Request("http://localhost/api/plan", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(state) }))).status).toBe(200);
+    }
+
+    const snapshot = {
+      revision: 1,
+      approvedAt: sampleState.history[0].at,
+      positions: approved.positions,
+      exclusions: approved.exclusions,
+      history: approved.history,
+      approvalNote: approved.approvalNote,
+      returnComment: approved.returnComment,
+    };
+    const newRevision = {
+      ...approved,
+      status: "draft",
+      revision: 2,
+      approvedRevisions: [snapshot],
+      history: [{ id: "revision-2", type: "new-revision", text: "Создана редакция №2", by: "EX-менеджер", at: "2026-12-07T11:00:00.000Z" }, ...approved.history],
+      approvalNote: "",
+      returnComment: "",
+    };
+    expect((await PUT(new Request("http://localhost/api/plan", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(newRevision) }))).status).toBe(200);
+    expect(await GET().then((result) => result.json())).toEqual({ state: newRevision });
+
+    const tamperedArchive = { ...newRevision, approvedRevisions: [{ ...snapshot, approvalNote: "Подмена архивной редакции" }] };
+    expect((await PUT(new Request("http://localhost/api/plan", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(tamperedArchive) }))).status).toBe(409);
+
+    const editedDraft = { ...newRevision, exclusions: [...newRevision.exclusions, { positionId: "position-2", reason: "Корректировка состава", by: "EX-менеджер", at: "2026-12-07T12:00:00.000Z" }] };
+    expect((await PUT(new Request("http://localhost/api/plan", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(editedDraft) }))).status).toBe(200);
+    expect((await GET().then((result) => result.json())).state.approvedRevisions).toEqual([snapshot]);
+  });
+
   it("отклоняет позицию с отрицательной стоимостью на уровне API", async () => {
     const invalid = { ...sampleState, positions: [{ id: "manual-1", title: "Тест", academy: "Внешнее обучение", provider: "external", format: "online", hours: 8, pricePerParticipant: -1, city: null, purchaseType: "КУ", month: 1, participants: [] }] };
     const response = await PUT(new Request("http://localhost/api/plan", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(invalid) }));

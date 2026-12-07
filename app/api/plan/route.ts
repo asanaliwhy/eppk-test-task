@@ -1,5 +1,5 @@
 import { loadPlanState, savePlanState } from "@/lib/plan-store.mjs";
-import type { PlanState } from "@/lib/plan";
+import type { PlanState, PlanPosition, Exclusion, PlanHistoryEntry, ApprovedPlanRevision } from "@/lib/plan";
 import { calculatePlan, findMissingRoutes, isOverBudget } from "@/lib/plan";
 import { data } from "@/lib/data";
 import { validateWorkflowUpdate } from "@/lib/workflow";
@@ -16,39 +16,61 @@ function serializeWrite<T>(action: () => Promise<T>): Promise<T> {
   return next;
 }
 
+function isPosition(value: unknown): value is PlanPosition {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const position = value as Record<string, unknown>;
+  if (!(typeof position.id === "string" && position.id.length > 0 && typeof position.title === "string" && position.title.trim().length > 0 &&
+    typeof position.academy === "string" && (position.provider === "internal" || position.provider === "external") &&
+    (position.format === "offline" || position.format === "online") && Number.isFinite(position.hours) && Number(position.hours) > 0 &&
+    Number.isFinite(position.pricePerParticipant) && Number(position.pricePerParticipant) >= 0 &&
+    (position.city === null || typeof position.city === "string") && typeof position.purchaseType === "string" && position.purchaseType.length > 0 &&
+    Number.isInteger(position.month) && Number(position.month) >= 1 && Number(position.month) <= 12 && Array.isArray(position.participants))) return false;
+  return position.participants.every((person) => {
+    if (!person || typeof person !== "object" || Array.isArray(person)) return false;
+    const participant = person as Record<string, unknown>;
+    return typeof participant.employeeId === "string" && participant.employeeId.length > 0 &&
+      (participant.category === "pp" || participant.category === "ap") && typeof participant.city === "string";
+  });
+}
+
+function isExclusion(value: unknown): value is Exclusion {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const exclusion = value as Record<string, unknown>;
+  return typeof exclusion.positionId === "string" && typeof exclusion.reason === "string" && exclusion.reason.trim().length > 0 &&
+    typeof exclusion.at === "string" && typeof exclusion.by === "string" &&
+    (exclusion.employeeId === undefined || typeof exclusion.employeeId === "string");
+}
+
+function isHistoryEntry(value: unknown): value is PlanHistoryEntry {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const item = value as Record<string, unknown>;
+  return typeof item.id === "string" && typeof item.type === "string" && typeof item.text === "string" &&
+    typeof item.by === "string" && typeof item.at === "string";
+}
+
+function isApprovedRevision(value: unknown): value is ApprovedPlanRevision {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const revision = value as Record<string, unknown>;
+  return Number.isInteger(revision.revision) && Number(revision.revision) > 0 && typeof revision.approvedAt === "string" &&
+    typeof revision.approvalNote === "string" && typeof revision.returnComment === "string" &&
+    Array.isArray(revision.positions) && revision.positions.every(isPosition) &&
+    Array.isArray(revision.exclusions) && revision.exclusions.every(isExclusion) &&
+    Array.isArray(revision.history) && revision.history.every(isHistoryEntry);
+}
+
 function isPlanState(value: unknown): value is PlanState {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const state = value as Record<string, unknown>;
   if (!STATUSES.has(String(state.status))) return false;
-  if (!Array.isArray(state.positions) || !Array.isArray(state.exclusions) || !Array.isArray(state.history)) return false;
+  if (!Array.isArray(state.positions) || !state.positions.every(isPosition) || !Array.isArray(state.exclusions) || !state.exclusions.every(isExclusion) || !Array.isArray(state.history) || !state.history.every(isHistoryEntry)) return false;
   if (typeof state.approvalNote !== "string" || typeof state.returnComment !== "string") return false;
+  if (state.revision !== undefined && (!Number.isInteger(state.revision) || Number(state.revision) < 1)) return false;
+  if (state.approvedRevisions !== undefined && (!Array.isArray(state.approvedRevisions) || state.approvedRevisions.length > 100 || !state.approvedRevisions.every(isApprovedRevision))) return false;
+  const archivedRevisions = (state.approvedRevisions ?? []) as ApprovedPlanRevision[];
+  const currentRevision = Number(state.revision ?? archivedRevisions.length + 1);
+  if (currentRevision !== archivedRevisions.length + 1 || archivedRevisions.some((revision, index) => revision.revision !== index + 1)) return false;
   if (JSON.stringify(state).length > 1_000_000) return false;
-  return state.positions.every((item) => {
-    if (!item || typeof item !== "object" || Array.isArray(item)) return false;
-    const position = item as Record<string, unknown>;
-    if (!(typeof position.id === "string" && position.id.length > 0 && typeof position.title === "string" && position.title.trim().length > 0 &&
-      typeof position.academy === "string" && (position.provider === "internal" || position.provider === "external") &&
-      (position.format === "offline" || position.format === "online") && Number.isFinite(position.hours) && Number(position.hours) > 0 &&
-      Number.isFinite(position.pricePerParticipant) && Number(position.pricePerParticipant) >= 0 &&
-      (position.city === null || typeof position.city === "string") && typeof position.purchaseType === "string" && position.purchaseType.length > 0 &&
-      Number.isInteger(position.month) &&
-      Number(position.month) >= 1 && Number(position.month) <= 12 && Array.isArray(position.participants))) {
-      return false;
-    }
-    if (!position.participants.every((person) => {
-      if (!person || typeof person !== "object" || Array.isArray(person)) return false;
-      const participant = person as Record<string, unknown>;
-      return typeof participant.employeeId === "string" && participant.employeeId.length > 0 &&
-        (participant.category === "pp" || participant.category === "ap") && typeof participant.city === "string";
-    })) return false;
-    return true;
-  }) && state.exclusions.every((item) => {
-    if (!item || typeof item !== "object" || Array.isArray(item)) return false;
-    const exclusion = item as Record<string, unknown>;
-    return typeof exclusion.positionId === "string" && typeof exclusion.reason === "string" && exclusion.reason.trim().length > 0 &&
-      typeof exclusion.at === "string" && typeof exclusion.by === "string" &&
-      (exclusion.employeeId === undefined || typeof exclusion.employeeId === "string");
-  });
+  return true;
 }
 
 export async function GET() {

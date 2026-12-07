@@ -2,11 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createPlanWorkbook } from "@/lib/export-plan";
-import { AlertTriangle, ArrowDownToLine, BadgeCheck, CircleHelp, ClipboardList, Clock3, FilePlus2, History, LockKeyhole, Send, UserRoundCog, Users, X } from "lucide-react";
+import { AlertTriangle, ArrowDownToLine, BadgeCheck, CircleHelp, ClipboardList, Clock3, CopyPlus, FilePlus2, History, LockKeyhole, Send, UserRoundCog, Users, X } from "lucide-react";
 import { Badge, Button, Card, Field, INPUT, MONTHS, money, Table } from "@/components/ui";
 import { PlanPositionList } from "@/components/plan/PlanPositionList";
 import { data } from "@/lib/data";
-import { activeParticipants, buildInitialPlan, calculatePlan, emptyPlan, findMissingRoutes, formatMonth, isOverBudget, normalizeExternalName, type PlanPosition, type PlanState } from "@/lib/plan";
+import { activeParticipants, buildInitialPlan, calculatePlan, emptyPlan, findMissingRoutes, formatMonth, isOverBudget, normalizeExternalName, type ApprovedPlanRevision, type PlanPosition, type PlanState } from "@/lib/plan";
 import type { StaffCategory } from "@/lib/types";
 
 const seeded = buildInitialPlan(data.employees, data.courses, data.idps);
@@ -124,10 +124,41 @@ export default function Home() {
   }
 
   async function exportExcel() {
-    const workbook = createPlanWorkbook(plan, data.employees, data.rates, data.travel, totals);
+    await downloadPlanExcel(plan, `ЕППК_${data.rates.year}_${plan.status === "approved" ? "утвержденный" : "текущий"}_редакция_${plan.revision ?? 1}.xlsx`);
+  }
+
+  async function exportApprovedRevision(revision: ApprovedPlanRevision) {
+    const archivedPlan: PlanState = { status: "approved", revision: revision.revision, approvedRevisions: [], positions: revision.positions, exclusions: revision.exclusions, history: revision.history, approvalNote: revision.approvalNote, returnComment: revision.returnComment };
+    await downloadPlanExcel(archivedPlan, `ЕППК_${data.rates.year}_утвержденная_редакция_${revision.revision}.xlsx`);
+  }
+
+  async function downloadPlanExcel(planToExport: PlanState, filename: string) {
+    const exportTotals = calculatePlan(planToExport.positions, planToExport.exclusions, data.rates, data.travel, data.budget);
+    const workbook = createPlanWorkbook(planToExport, data.employees, data.rates, data.travel, exportTotals);
     const buffer = await workbook.xlsx.writeBuffer();
     const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-    const link = document.createElement("a"); link.href = url; link.download = `ЕППК_${data.rates.year}_${plan.status === "approved" ? "утвержденный" : "текущий"}.xlsx`; link.click(); URL.revokeObjectURL(url);
+    const link = document.createElement("a"); link.href = url; link.download = filename; link.click(); URL.revokeObjectURL(url);
+  }
+
+  function createNewRevision() {
+    if (plan.status !== "approved" || role !== "manager") return;
+    const currentRevision = plan.revision ?? (plan.approvedRevisions?.length ?? 0) + 1;
+    const archivedRevision: ApprovedPlanRevision = {
+      revision: currentRevision,
+      approvedAt: plan.history.find((item) => item.type === "approve")?.at ?? plan.history[0]?.at ?? new Date().toISOString(),
+      positions: plan.positions,
+      exclusions: plan.exclusions,
+      history: plan.history,
+      approvalNote: plan.approvalNote,
+      returnComment: plan.returnComment,
+    };
+    record(`Создана редакция №${currentRevision + 1} на основе утверждённой редакции №${currentRevision}`, "new-revision", {
+      status: "draft",
+      revision: currentRevision + 1,
+      approvedRevisions: [...(plan.approvedRevisions ?? []), archivedRevision],
+      approvalNote: "",
+      returnComment: "",
+    });
   }
 
   const statusTone = plan.status === "approved" ? "success" : plan.status === "review" ? "warning" : plan.status === "returned" ? "danger" : "neutral";
@@ -140,7 +171,7 @@ export default function Home() {
           <p className="mt-2 max-w-3xl text-sm text-slate-600">Единый план обучения из согласованных ИПР. Стоимость включает обучение, поездки и СБА для каждого участника.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={statusTone}>{statusText[plan.status]}</Badge>
+          <Badge tone={statusTone}>{statusText[plan.status]} · редакция №{plan.revision ?? 1}</Badge>
           <Button variant="secondary" onClick={() => void exportExcel()}><ArrowDownToLine className="h-4 w-4" />Скачать Excel</Button>
         </div>
       </header>
@@ -155,6 +186,9 @@ export default function Home() {
 
       {plan.status === "returned" && <div className="rounded-lg border border-rose-200 bg-rose-50 p-4"><div className="flex gap-3"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" /><div><p className="font-semibold text-rose-900">План возвращён на доработку</p><p className="mt-1 text-sm text-rose-800">Комментарий: {plan.returnComment}</p>{role === "manager" && <Button className="mt-3" onClick={() => record("План возвращён в черновик для доработки", "reopen", { status: "draft", returnComment: "" })}>Вернуть в черновик</Button>}</div></div></div>}
       {plan.status === "review" && <div className="rounded-lg border border-amber-200 bg-amber-50 p-4"><p className="font-semibold text-amber-900">План ожидает решения согласующего</p>{plan.approvalNote && <p className="mt-1 text-sm text-amber-800">Пояснение по бюджету: {plan.approvalNote}</p>}{role === "approver" && <div className="mt-4 flex flex-wrap gap-2"><Button onClick={() => record("План утверждён", "approve", { status: "approved" })}><BadgeCheck className="h-4 w-4" />Утвердить план</Button><Button variant="danger" onClick={() => { if (!returnComment.trim()) { setMessage({ text: "Добавьте комментарий с причиной возврата.", tone: "error" }); return; } record(`План возвращён: ${returnComment.trim()}`, "return", { status: "returned", returnComment: returnComment.trim() }); setReturnComment(""); }}><AlertTriangle className="h-4 w-4" />Вернуть на доработку</Button><input aria-label="Комментарий к возврату" className={INPUT + " min-w-56 flex-1"} placeholder="Комментарий обязателен для возврата" value={returnComment} onChange={(event) => setReturnComment(event.target.value)} /></div>}</div>}
+      {plan.status === "approved" && role === "manager" && <div className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold text-emerald-950">Редакция №{plan.revision ?? 1} утверждена и сохранена</p><p className="mt-1 text-sm text-emerald-800">Создайте новую редакцию для изменений. Эта утверждённая версия останется в архиве без изменений.</p></div><Button className="shrink-0" onClick={createNewRevision}><CopyPlus className="h-4 w-4" />Создать новую редакцию</Button></div>}
+
+      {(plan.approvedRevisions?.length ?? 0) > 0 && <Card title="Архив утверждённых редакций" icon={<History className="h-5 w-5 text-sky-700" />}><ul className="space-y-3">{[...(plan.approvedRevisions ?? [])].reverse().map((revision) => { const revisionTotals = calculatePlan(revision.positions, revision.exclusions, data.rates, data.travel, data.budget); return <li key={revision.revision} className="flex flex-col gap-2 rounded-md border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between"><div><p className="font-semibold">Утверждённая редакция №{revision.revision}</p><p className="text-sm text-slate-600">{new Date(revision.approvedAt).toLocaleString("ru-RU")} · {revision.positions.length} позиций · {revisionTotals.participants} участий · {money(revisionTotals.total)}</p></div><Button variant="secondary" onClick={() => void exportApprovedRevision(revision)}><ArrowDownToLine className="h-4 w-4" />Скачать Excel</Button></li>; })}</ul></Card>}
 
       <section aria-label="Сводка плана" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card><div className="flex items-start justify-between"><div><p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Итого по плану</p><p className="mt-2 text-2xl font-bold tabular-nums">{money(totals.total)}</p></div><span className="rounded-md bg-sky-50 p-2 text-sky-700"><ClipboardList className="h-5 w-5" /></span></div><p className="mt-2 text-xs text-slate-500">{totals.participants} участий · {plan.positions.filter((position) => !plan.exclusions.some((item) => item.positionId === position.id && !item.employeeId)).length} позиций</p></Card>
@@ -191,7 +225,7 @@ export default function Home() {
         </Card>
       </div>
 
-      <div className="flex flex-wrap items-start gap-3 rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-600"><LockKeyhole className="h-4 w-4 shrink-0 text-slate-500" /><p>Утверждённый план доступен только для просмотра. Изменения и история хранятся в SQLite на сервере; исходные ИПР и справочники не меняются.</p><span className="ml-auto">{seeded.missing.length} пропущено · {data.idps.filter((idp) => idp.status === "approved").length} согласованных ИПР</span></div>
+      <div className="flex flex-wrap items-start gap-3 rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-600"><LockKeyhole className="h-4 w-4 shrink-0 text-slate-500" /><p>Утверждённая редакция доступна только для просмотра. EX-менеджер может создать следующую редакцию; предыдущие версии сохраняются в архиве. Изменения и история хранятся в SQLite.</p><span className="ml-auto">{seeded.missing.length} пропущено · {data.idps.filter((idp) => idp.status === "approved").length} согласованных ИПР</span></div>
 
       {seeded.missing.length > 0 && <Card title="Позиции, не попавшие в план" icon={<AlertTriangle className="h-5 w-5 text-amber-600" />}><p className="mb-3 text-sm text-slate-600">Курс отсутствует в каталоге. Добавьте его в справочник, чтобы включить в ЕППК.</p><ul className="space-y-2 text-sm">{seeded.missing.map((item, index) => <li key={`${item.idpId}-${index}`} className="flex flex-wrap justify-between gap-2 rounded bg-slate-50 px-3 py-2"><span>{employeeById.get(item.employeeId)?.fullName ?? item.employeeId} · курс {item.courseId}</span><span className="text-slate-500">ИПР {item.idpId} · {formatMonth(item.month)}</span></li>)}</ul></Card>}
 
