@@ -833,7 +833,7 @@ export default function Home() {
       />
 
       <div className="grid items-start gap-6">
-        <Card title="Сводка по статьям бюджета" icon={<Users className="h-5 w-5 text-sky-600" />}>
+        <Card className="min-w-0" title="Сводка по статьям бюджета" icon={<Users className="h-5 w-5 text-sky-600" />}>
           <Table
             head={[
               { label: "Статья" },
@@ -872,7 +872,7 @@ export default function Home() {
             Суммы рассчитаны по каждому участнику; бюджет определяется его категорией персонала.
           </p>
         </Card>
-        <Card title="Согласование и история" icon={<History className="h-5 w-5 text-sky-600" />}>
+        <Card className="min-w-0" title="Согласование и история" icon={<History className="h-5 w-5 text-sky-600" />}>
           <div className="mb-4 flex items-center gap-3">
             <span className="rounded-md bg-slate-100 p-2 text-slate-600">
               <Clock3 className="h-5 w-5" />
@@ -883,11 +883,13 @@ export default function Home() {
             </div>
           </div>
           {plan.history.length ? (
-            <ol className="max-h-72 space-y-0 overflow-y-auto">
-              {plan.history.map((item) => (
-                <HistoryEntry key={item.id} item={item} />
-              ))}
-            </ol>
+            <div className="approval-history-scroll min-w-0">
+              <ol className="approval-history-list max-h-72 space-y-0 overflow-y-auto">
+                {plan.history.map((item) => (
+                  <HistoryEntry key={item.id} item={item} />
+                ))}
+              </ol>
+            </div>
           ) : (
             <p className="rounded-md bg-slate-50 p-4 text-sm text-slate-600">
               История появится после первого действия с планом.

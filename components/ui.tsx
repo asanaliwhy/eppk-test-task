@@ -2,7 +2,17 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 /** Компоненты в стиле KTCU LMS (design/STYLE.md). Используйте и расширяйте. */
 
-export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?: string; title: string; description?: string; actions?: ReactNode }) {
+export function PageHeader({
+  eyebrow,
+  title,
+  description,
+  actions,
+}: {
+  eyebrow?: string;
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+}) {
   return (
     <section className="flex flex-wrap items-start justify-between gap-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
       <div>
@@ -15,10 +25,25 @@ export function PageHeader({ eyebrow, title, description, actions }: { eyebrow?:
   );
 }
 
-export function Card({ title, icon, children, className = "" }: { title?: string; icon?: ReactNode; children: ReactNode; className?: string }) {
+export function Card({
+  title,
+  icon,
+  children,
+  className = "",
+}: {
+  title?: string;
+  icon?: ReactNode;
+  children: ReactNode;
+  className?: string;
+}) {
   return (
     <section className={`rounded-lg border border-slate-200 bg-white p-5 shadow-sm ${className}`}>
-      {title ? <h2 className="mb-4 flex items-center gap-2 text-xl font-semibold">{icon}{title}</h2> : null}
+      {title ? (
+        <h2 className="mb-4 flex items-center gap-2 text-xl font-semibold">
+          {icon}
+          {title}
+        </h2>
+      ) : null}
       {children}
     </section>
   );
@@ -30,7 +55,11 @@ const BUTTON = {
   danger: "border border-rose-200 bg-white text-rose-700 hover:bg-rose-50",
 } as const;
 
-export function Button({ variant = "primary", className = "", ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof BUTTON }) {
+export function Button({
+  variant = "primary",
+  className = "",
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: keyof typeof BUTTON }) {
   return (
     <button
       {...props}
@@ -47,15 +76,34 @@ const TONE = {
 } as const;
 
 export function Badge({ tone = "neutral", children }: { tone?: keyof typeof TONE; children: ReactNode }) {
-  return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[tone]}`}>{children}</span>;
+  return (
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold ${TONE[tone]}`}>
+      {children}
+    </span>
+  );
 }
 
-export function Table({ head, children }: { head: Array<{ label: string; align?: "left" | "right" }>; children: ReactNode }) {
+export function Table({
+  head,
+  children,
+}: {
+  head: Array<{ label: string; align?: "left" | "right" }>;
+  children: ReactNode;
+}) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <table className="w-full text-left text-sm">
+    <div className="w-full min-w-0 max-w-full overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <table className="w-full min-w-[860px] text-left text-sm">
         <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-          <tr>{head.map((column) => <th key={column.label} className={`px-4 py-3 font-semibold ${column.align === "right" ? "text-right" : ""}`}>{column.label}</th>)}</tr>
+          <tr>
+            {head.map((column) => (
+              <th
+                key={column.label}
+                className={`px-4 py-3 font-semibold ${column.align === "right" ? "text-right" : ""}`}
+              >
+                {column.label}
+              </th>
+            ))}
+          </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">{children}</tbody>
       </table>
@@ -73,7 +121,8 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-export const INPUT = "h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-100";
+export const INPUT =
+  "h-10 w-full rounded-md border border-slate-200 bg-white px-3 text-sm outline-none focus:border-sky-400 focus:ring-2 focus:ring-sky-100";
 
 const MONEY = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 });
 /** 1250000 → «1 250 000 ₸» */
@@ -81,4 +130,17 @@ export function money(value: number) {
   return `${MONEY.format(value)}\u00a0₸`;
 }
 
-export const MONTHS = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
+export const MONTHS = [
+  "январь",
+  "февраль",
+  "март",
+  "апрель",
+  "май",
+  "июнь",
+  "июль",
+  "август",
+  "сентябрь",
+  "октябрь",
+  "ноябрь",
+  "декабрь",
+];

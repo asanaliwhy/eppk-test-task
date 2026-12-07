@@ -30,6 +30,16 @@ body {
   outline-offset: 2px;
 }
 
+@media (max-width: 460px) {
+  .approval-history-scroll {
+    overflow-x: auto;
+  }
+
+  .approval-history-list {
+    min-width: 420px;
+  }
+}
+
 ::selection {
   background: rgb(14 165 233 / 22%);
   color: #0b2035;
