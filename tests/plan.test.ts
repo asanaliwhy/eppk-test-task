@@ -153,7 +153,7 @@ describe("правила формирования ЕППК", () => {
     expect(totals.budgets.ap - totals.articles.ap.total).toBe(523_000);
   });
 
-  it("использует сохранённые ставки и бюджет для утверждённой редакции", () => {
+  it("использует сохранённые ставки и бюджет для утверждённого плана", () => {
     const current = { rates: data.rates, travel: data.travel, budget: data.budget };
     const approvedSnapshot = {
       ...current,

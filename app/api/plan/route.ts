@@ -4,7 +4,6 @@ import type {
   PlanPosition,
   Exclusion,
   PlanHistoryEntry,
-  ApprovedPlanRevision,
   PlanCalculationInputs,
   PlanCalculationSnapshot,
 } from "@/lib/plan";
@@ -96,7 +95,7 @@ function isCalculationSnapshot(value: unknown): value is PlanCalculationSnapshot
   if (
     typeof snapshot.capturedAt !== "string" ||
     !Number.isFinite(Date.parse(snapshot.capturedAt)) ||
-    (snapshot.source !== "approval" && snapshot.source !== "legacy-baseline")
+    (snapshot.source !== undefined && snapshot.source !== "approval")
   )
     return false;
   const inputs = snapshot as unknown as PlanCalculationInputs;
@@ -134,28 +133,10 @@ function isCalculationSnapshot(value: unknown): value is PlanCalculationSnapshot
   );
 }
 
-function isApprovedRevision(value: unknown): value is ApprovedPlanRevision {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-  const revision = value as Record<string, unknown>;
-  return (
-    Number.isInteger(revision.revision) &&
-    Number(revision.revision) > 0 &&
-    typeof revision.approvedAt === "string" &&
-    typeof revision.approvalNote === "string" &&
-    typeof revision.returnComment === "string" &&
-    isCalculationSnapshot(revision.calculationSnapshot) &&
-    Array.isArray(revision.positions) &&
-    revision.positions.every((position) => isPosition(position)) &&
-    Array.isArray(revision.exclusions) &&
-    revision.exclusions.every(isExclusion) &&
-    Array.isArray(revision.history) &&
-    revision.history.every(isHistoryEntry)
-  );
-}
-
 function isPlanState(value: unknown, current: PlanState | null): value is PlanState {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const state = value as Record<string, unknown>;
+  if ("revision" in state || "approvedRevisions" in state) return false;
   if (!STATUSES.has(String(state.status))) return false;
   if (
     !Array.isArray(state.positions) ||
@@ -183,21 +164,6 @@ function isPlanState(value: unknown, current: PlanState | null): value is PlanSt
   if (
     state.approvedSnapshot !== undefined &&
     (!isCalculationSnapshot(state.approvedSnapshot) || state.status !== "approved")
-  )
-    return false;
-  if (state.revision !== undefined && (!Number.isInteger(state.revision) || Number(state.revision) < 1)) return false;
-  if (
-    state.approvedRevisions !== undefined &&
-    (!Array.isArray(state.approvedRevisions) ||
-      state.approvedRevisions.length > 100 ||
-      !state.approvedRevisions.every(isApprovedRevision))
-  )
-    return false;
-  const archivedRevisions = (state.approvedRevisions ?? []) as ApprovedPlanRevision[];
-  const currentRevision = Number(state.revision ?? archivedRevisions.length + 1);
-  if (
-    currentRevision !== archivedRevisions.length + 1 ||
-    archivedRevisions.some((revision, index) => revision.revision !== index + 1)
   )
     return false;
   if (JSON.stringify(state).length > 1_000_000) return false;

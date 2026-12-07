@@ -9,7 +9,6 @@ import {
   CircleHelp,
   ClipboardList,
   Clock3,
-  CopyPlus,
   FilePlus2,
   History,
   LockKeyhole,
@@ -33,9 +32,7 @@ import {
   MAX_MANUAL_HOURS,
   MAX_MANUAL_PRICE,
   normalizeExternalName,
-  type ApprovedPlanRevision,
   type PlanCalculationInputs,
-  type PlanCalculationSnapshot,
   type PlanPosition,
   type PlanState,
 } from "@/lib/plan";
@@ -331,27 +328,8 @@ export default function Home() {
   async function exportExcel() {
     await downloadPlanExcel(
       plan,
-      `ЕППК_${calculationInputs.rates.year}_${plan.status === "approved" ? "утвержденный" : "текущий"}_редакция_${plan.revision ?? 1}.xlsx`,
+      `ЕППК_${calculationInputs.rates.year}_${plan.status === "approved" ? "утвержденный" : "текущий"}.xlsx`,
       calculationInputs,
-    );
-  }
-
-  async function exportApprovedRevision(revision: ApprovedPlanRevision) {
-    const archivedPlan: PlanState = {
-      status: "approved",
-      revision: revision.revision,
-      approvedRevisions: [],
-      approvedSnapshot: revision.calculationSnapshot,
-      positions: revision.positions,
-      exclusions: revision.exclusions,
-      history: revision.history,
-      approvalNote: revision.approvalNote,
-      returnComment: revision.returnComment,
-    };
-    await downloadPlanExcel(
-      archivedPlan,
-      `ЕППК_${revision.calculationSnapshot.rates.year}_утвержденная_редакция_${revision.revision}.xlsx`,
-      revision.calculationSnapshot,
     );
   }
 
@@ -379,39 +357,6 @@ export default function Home() {
     URL.revokeObjectURL(url);
   }
 
-  function createNewRevision() {
-    if (plan.status !== "approved" || role !== "manager") return;
-    const currentRevision = plan.revision ?? (plan.approvedRevisions?.length ?? 0) + 1;
-    const calculationSnapshot: PlanCalculationSnapshot = plan.approvedSnapshot ?? {
-      ...calculationInputs,
-      capturedAt: new Date().toISOString(),
-      source: "legacy-baseline",
-    };
-    const archivedRevision: ApprovedPlanRevision = {
-      revision: currentRevision,
-      approvedAt:
-        plan.history.find((item) => item.type === "approve")?.at ?? plan.history[0]?.at ?? new Date().toISOString(),
-      positions: plan.positions,
-      exclusions: plan.exclusions,
-      history: plan.history,
-      approvalNote: plan.approvalNote,
-      returnComment: plan.returnComment,
-      calculationSnapshot,
-    };
-    record(
-      `Создана редакция №${currentRevision + 1} на основе утверждённой редакции №${currentRevision}`,
-      "new-revision",
-      {
-        status: "draft",
-        revision: currentRevision + 1,
-        approvedRevisions: [...(plan.approvedRevisions ?? []), archivedRevision],
-        approvedSnapshot: undefined,
-        approvalNote: "",
-        returnComment: "",
-      },
-    );
-  }
-
   const statusTone =
     plan.status === "approved"
       ? "success"
@@ -435,9 +380,7 @@ export default function Home() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Badge tone={statusTone}>
-            {statusText[plan.status]} · редакция №{plan.revision ?? 1}
-          </Badge>
+          <Badge tone={statusTone}>{statusText[plan.status]}</Badge>
           <Button variant="secondary" onClick={() => void exportExcel()}>
             <ArrowDownToLine className="h-4 w-4" />
             Скачать Excel
@@ -560,61 +503,6 @@ export default function Home() {
           )}
         </div>
       )}
-      {plan.status === "approved" && role === "manager" && (
-        <div className="flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="font-semibold text-emerald-950">Редакция №{plan.revision ?? 1} утверждена и сохранена</p>
-            <p className="mt-1 text-sm text-emerald-800">
-              Создайте новую редакцию для изменений. Эта утверждённая версия останется в архиве без изменений.
-            </p>
-          </div>
-          <Button className="shrink-0" onClick={createNewRevision}>
-            <CopyPlus className="h-4 w-4" />
-            Создать новую редакцию
-          </Button>
-        </div>
-      )}
-
-      {(plan.approvedRevisions?.length ?? 0) > 0 && (
-        <Card title="Архив утверждённых редакций" icon={<History className="h-5 w-5 text-sky-700" />}>
-          <ul className="space-y-3">
-            {[...(plan.approvedRevisions ?? [])].reverse().map((revision) => {
-              const inputs = revision.calculationSnapshot;
-              const revisionTotals = calculatePlan(
-                revision.positions,
-                revision.exclusions,
-                inputs.rates,
-                inputs.travel,
-                inputs.budget,
-              );
-              return (
-                <li
-                  key={revision.revision}
-                  className="flex flex-col gap-2 rounded-md border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div>
-                    <p className="font-semibold">Утверждённая редакция №{revision.revision}</p>
-                    <p className="text-sm text-slate-600">
-                      {new Date(revision.approvedAt).toLocaleString("ru-RU")} · {revision.positions.length} позиций ·{" "}
-                      {revisionTotals.participants} участий · {money(revisionTotals.total)}
-                    </p>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {inputs.source === "approval"
-                        ? "Ставки и бюджет на дату утверждения"
-                        : "Ставки и бюджет зафиксированы при создании следующей редакции"}
-                    </p>
-                  </div>
-                  <Button variant="secondary" onClick={() => void exportApprovedRevision(revision)}>
-                    <ArrowDownToLine className="h-4 w-4" />
-                    Скачать Excel
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-      )}
-
       <section aria-label="Сводка плана" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card>
           <div className="flex items-start justify-between">
@@ -901,10 +789,7 @@ export default function Home() {
       {plan.status === "approved" && (
         <div className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-600">
           <LockKeyhole className="h-4 w-4 shrink-0 text-slate-500" />
-          <p>
-            Утверждённая редакция доступна только для просмотра. EX-менеджер может создать следующую редакцию;
-            предыдущие версии сохраняются в архиве. Изменения и история сохраняются автоматически.
-          </p>
+          <p>Утверждённый план доступен только для просмотра. Изменения и история сохраняются автоматически.</p>
         </div>
       )}
 

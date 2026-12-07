@@ -25,17 +25,7 @@ export type PlanHistoryEntry = { id: string; type: string; text: string; by: str
 export type PlanCalculationInputs = { rates: Rates; travel: Route[]; budget: Budget };
 export type PlanCalculationSnapshot = PlanCalculationInputs & {
   capturedAt: string;
-  source: "approval" | "legacy-baseline";
-};
-export type ApprovedPlanRevision = {
-  revision: number;
-  approvedAt: string;
-  positions: PlanPosition[];
-  exclusions: Exclusion[];
-  history: PlanHistoryEntry[];
-  approvalNote: string;
-  returnComment: string;
-  calculationSnapshot: PlanCalculationSnapshot;
+  source?: "approval";
 };
 export type PlanState = {
   status: "draft" | "review" | "approved" | "returned";
@@ -44,8 +34,6 @@ export type PlanState = {
   history: PlanHistoryEntry[];
   approvalNote: string;
   returnComment: string;
-  revision?: number;
-  approvedRevisions?: ApprovedPlanRevision[];
   approvedSnapshot?: PlanCalculationSnapshot;
 };
 export function calculationInputsForPlan(
@@ -221,8 +209,6 @@ export function emptyPlan(): PlanState {
     history: [],
     approvalNote: "",
     returnComment: "",
-    revision: 1,
-    approvedRevisions: [],
   };
 }
 
