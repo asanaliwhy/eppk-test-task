@@ -42,6 +42,16 @@ describe("правила формирования ЕППК", () => {
     expect(cost.total).toBe(cost.training + cost.travel + cost.sba);
   });
 
+  it("проверяет границу учебных дней и тариф ЖД по направлению", () => {
+    const course = data.courses.find((item) => item.id === "C05")!;
+    const participant = { employeeId: "E001", category: "pp" as const, city: "Атырау" };
+    const atEightHours = calculateParticipant({ ...course, hours: 8, city: "Актау", month: 4, participants: [] }, participant, data.rates, data.travel);
+    const atNineHours = calculateParticipant({ ...course, hours: 9, city: "Актау", month: 4, participants: [] }, participant, data.rates, data.travel);
+    expect(atEightHours.travel).toBe(data.rates.perDiem + data.rates.rail);
+    expect(atNineHours.travel).toBe(data.rates.perDiem * 2 + data.rates.lodging + data.rates.rail);
+    expect(calculateParticipant({ ...course, hours: 8, city: "Атырау", month: 4, participants: [] }, participant, data.rates, data.travel).travel).toBe(0);
+  });
+
   it("не начисляет командировку для онлайн-курса или обучения в городе работника", () => {
     const course = data.courses.find((item) => item.id === "C05")!;
     const sameCity = calculateParticipant({ ...course, city: "Атырау", month: 4, participants: [] }, { employeeId: "E001", category: "pp", city: "Атырау" }, data.rates, data.travel);

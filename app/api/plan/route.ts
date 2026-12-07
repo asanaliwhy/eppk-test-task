@@ -1,5 +1,8 @@
 import { loadPlanState, savePlanState } from "@/lib/plan-store.mjs";
 import type { PlanState } from "@/lib/plan";
+import { calculatePlan, isOverBudget } from "@/lib/plan";
+import { data } from "@/lib/data";
+import { validateWorkflowUpdate } from "@/lib/workflow";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -69,9 +72,10 @@ export async function PUT(request: Request) {
   try {
     return await serializeWrite(async () => {
       const current = await loadPlanState();
-      if (current?.status === "approved" && JSON.stringify(current) !== JSON.stringify(state)) {
-        return Response.json({ error: "Утверждённый план нельзя менять." }, { status: 409 });
-      }
+      const nextState = state as PlanState;
+      const totals = calculatePlan(nextState.positions, nextState.exclusions, data.rates, data.travel, data.budget);
+      const check = validateWorkflowUpdate(current, nextState, isOverBudget(totals));
+      if (!check.ok) return Response.json({ error: check.error }, { status: 409 });
       await savePlanState(state);
       return Response.json({ saved: true });
     });

@@ -45,9 +45,13 @@ describe("SQLite-хранилище ЕППК", () => {
   });
 
   it("запрещает менять утверждённый план на уровне API", async () => {
-    const approved = { ...sampleState, status: "approved" };
-    const firstWrite = await PUT(new Request("http://localhost/api/plan", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(approved) }));
-    expect(firstWrite.status).toBe(200);
+    const directApproval = { ...sampleState, status: "approved" };
+    expect((await PUT(new Request("http://localhost/api/plan", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(directApproval) }))).status).toBe(409);
+    await PUT(new Request("http://localhost/api/plan", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sampleState) }));
+    const review = { ...sampleState, status: "review" };
+    expect((await PUT(new Request("http://localhost/api/plan", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(review) }))).status).toBe(200);
+    const approved = { ...review, status: "approved" };
+    expect((await PUT(new Request("http://localhost/api/plan", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(approved) }))).status).toBe(200);
 
     const changed = { ...approved, approvalNote: "Изменение после утверждения" };
     const secondWrite = await PUT(new Request("http://localhost/api/plan", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(changed) }));
