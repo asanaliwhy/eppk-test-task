@@ -1,6 +1,6 @@
 import { loadPlanState, savePlanState } from "@/lib/plan-store.mjs";
 import type { PlanState } from "@/lib/plan";
-import { calculatePlan, isOverBudget } from "@/lib/plan";
+import { calculatePlan, findMissingRoutes, isOverBudget } from "@/lib/plan";
 import { data } from "@/lib/data";
 import { validateWorkflowUpdate } from "@/lib/workflow";
 
@@ -74,7 +74,8 @@ export async function PUT(request: Request) {
       const current = await loadPlanState();
       const nextState = state as PlanState;
       const totals = calculatePlan(nextState.positions, nextState.exclusions, data.rates, data.travel, data.budget);
-      const check = validateWorkflowUpdate(current, nextState, isOverBudget(totals));
+      const missingRoute = findMissingRoutes(nextState.positions, nextState.exclusions, data.travel).length > 0;
+      const check = validateWorkflowUpdate(current, nextState, isOverBudget(totals), missingRoute);
       if (!check.ok) return Response.json({ error: check.error }, { status: 409 });
       await savePlanState(state);
       return Response.json({ saved: true });

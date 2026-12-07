@@ -6,7 +6,7 @@ import { AlertTriangle, ArrowDownToLine, BadgeCheck, CircleHelp, ClipboardList, 
 import { Badge, Button, Card, Field, INPUT, MONTHS, money, Table } from "@/components/ui";
 import { PlanPositionList } from "@/components/plan/PlanPositionList";
 import { data } from "@/lib/data";
-import { activeParticipants, buildInitialPlan, calculateParticipant, calculatePlan, emptyPlan, formatMonth, isOverBudget, normalizeExternalName, type PlanPosition, type PlanState } from "@/lib/plan";
+import { activeParticipants, buildInitialPlan, calculatePlan, emptyPlan, findMissingRoutes, formatMonth, isOverBudget, normalizeExternalName, type PlanPosition, type PlanState } from "@/lib/plan";
 import type { StaffCategory } from "@/lib/types";
 
 const seeded = buildInitialPlan(data.employees, data.courses, data.idps);
@@ -36,13 +36,7 @@ export default function Home() {
   const employeeById = useMemo(() => new Map(data.employees.map((employee) => [employee.id, employee])), []);
   const totals = useMemo(() => calculatePlan(plan.positions, plan.exclusions, data.rates, data.travel, data.budget), [plan]);
   const overBudget = isOverBudget(totals);
-  const routeGaps = plan.positions.flatMap((position) => {
-    if (plan.exclusions.some((item) => item.positionId === position.id && !item.employeeId)) return [];
-    return activeParticipants(position, plan.exclusions).flatMap((person) => {
-      const cost = calculateParticipant(position, person, data.rates, data.travel);
-      return cost.routeMissing ? [{ position, person }] : [];
-    });
-  });
+  const routeGaps = findMissingRoutes(plan.positions, plan.exclusions, data.travel);
   useEffect(() => {
     let active = true;
     fetch("/api/plan", { cache: "no-store" })

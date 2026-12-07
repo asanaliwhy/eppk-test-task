@@ -65,4 +65,18 @@ describe("SQLite-хранилище ЕППК", () => {
     expect(response.status).toBe(400);
     expect(await GET().then((result) => result.json())).toEqual({ state: null });
   });
+
+  it("не разрешает отправить на согласование позицию без тарифа маршрута", async () => {
+    const position = {
+      id: "route-gap", title: "Выездной курс", academy: "Внешнее обучение", provider: "external", format: "offline",
+      hours: 8, pricePerParticipant: 1000, city: "Неизвестный город", purchaseType: "КУ", month: 1,
+      participants: [{ employeeId: "E001", category: "pp", city: "Атырау" }],
+    };
+    const draft = { ...sampleState, positions: [position] };
+    expect((await PUT(new Request("http://localhost/api/plan", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(draft) }))).status).toBe(200);
+    const submit = { ...draft, status: "review" };
+    const response = await PUT(new Request("http://localhost/api/plan", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(submit) }));
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ error: "Нельзя отправить план: для командировки не найден тариф маршрута." });
+  });
 });

@@ -14,6 +14,10 @@ describe("переходы согласования", () => {
     expect(validateWorkflowUpdate(plan("draft"), { ...plan("review"), approvalNote: "Подтверждено филиалом" }, true).ok).toBe(true);
     expect(validateWorkflowUpdate(plan("draft"), plan("review"), false).ok).toBe(true);
   });
+  it("блокирует отправку при отсутствующем тарифе маршрута", () => {
+    expect(validateWorkflowUpdate(plan("draft"), plan("review"), false, true).ok).toBe(false);
+    expect(validateWorkflowUpdate(plan("draft"), plan("review"), false, false).ok).toBe(true);
+  });
   it("разрешает утверждение или возврат только из согласования и требует комментарий", () => {
     expect(validateWorkflowUpdate(plan("review"), plan("approved"), false).ok).toBe(true);
     expect(validateWorkflowUpdate(plan("review"), plan("returned"), false).ok).toBe(false);

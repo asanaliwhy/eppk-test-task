@@ -93,6 +93,16 @@ export function calculateParticipant(position: PlanPosition, participant: Partic
   return { training, travel, sba, total: training + travel + sba, ...(routeMissing ? { routeMissing: true } : {}) };
 }
 
+export function findMissingRoutes(positions: PlanPosition[], exclusions: Exclusion[], routes: Route[]) {
+  return positions.flatMap((position) => {
+    if (exclusions.some((item) => item.positionId === position.id && !item.employeeId)) return [];
+    if (position.format !== "offline" || !position.city) return [];
+    return activeParticipants(position, exclusions)
+      .filter((participant) => participant.city !== position.city && !routes.some((route) => route.from === participant.city && route.to === position.city))
+      .map((participant) => ({ position, participant }));
+  });
+}
+
 export function calculatePlan(positions: PlanPosition[], exclusions: Exclusion[], rates: Rates, routes: Route[], budget: Budget): PlanTotals {
   const articles: Record<StaffCategory, PositionTotals> = { pp: { training: 0, travel: 0, sba: 0, total: 0 }, ap: { training: 0, travel: 0, sba: 0, total: 0 } };
   let training = 0, travel = 0, sba = 0, total = 0, participants = 0;

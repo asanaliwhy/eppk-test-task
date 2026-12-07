@@ -2,7 +2,7 @@ import type { PlanState } from "@/lib/plan";
 
 export type WorkflowCheck = { ok: true } | { ok: false; error: string };
 
-export function validateWorkflowUpdate(current: PlanState | null, next: PlanState, overBudget: boolean): WorkflowCheck {
+export function validateWorkflowUpdate(current: PlanState | null, next: PlanState, overBudget: boolean, missingRoute: boolean = false): WorkflowCheck {
   if (!current) return next.status === "draft"
     ? { ok: true }
     : { ok: false, error: "Новый план должен начинаться со статуса «Черновик»." };
@@ -18,6 +18,7 @@ export function validateWorkflowUpdate(current: PlanState | null, next: PlanStat
     if (JSON.stringify(current.positions) !== JSON.stringify(next.positions) || JSON.stringify(current.exclusions) !== JSON.stringify(next.exclusions)) {
       return { ok: false, error: "Сначала сохраните правки в черновике, затем отправьте план." };
     }
+    if (missingRoute) return { ok: false, error: "Нельзя отправить план: для командировки не найден тариф маршрута." };
     return overBudget && !next.approvalNote.trim()
       ? { ok: false, error: "Для отправки плана с превышением бюджета добавьте пояснение." }
       : { ok: true };
