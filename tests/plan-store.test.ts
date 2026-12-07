@@ -3,7 +3,9 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GET, PUT } from "@/app/api/plan/route";
+import { savePlanState } from "@/lib/plan-store.mjs";
 import { data } from "@/lib/data";
+import { MAX_MANUAL_HOURS, MAX_MANUAL_PRICE, type PlanState } from "@/lib/plan";
 
 const approvalInputs = { rates: data.rates, travel: data.travel, budget: data.budget };
 const approvalSnapshot = { ...approvalInputs, capturedAt: "2026-12-07T10:30:00.000Z", source: "approval" as const };
@@ -257,6 +259,91 @@ describe("SQLite-хранилище ЕППК", () => {
     );
     expect(response.status).toBe(400);
     expect(await GET().then((result) => result.json())).toEqual({ state: null });
+  });
+
+  it.each([
+    { field: "цены", hours: 8, pricePerParticipant: MAX_MANUAL_PRICE + 1 },
+    { field: "длительности", hours: MAX_MANUAL_HOURS + 1, pricePerParticipant: 1_000 },
+  ])("отклоняет позицию с превышением лимита $field на уровне API", async ({ hours, pricePerParticipant }) => {
+    const invalid = {
+      ...sampleState,
+      positions: [
+        {
+          id: "manual-limit-test",
+          title: "Внешнее обучение",
+          academy: "Внешнее обучение",
+          provider: "external",
+          format: "online",
+          hours,
+          pricePerParticipant,
+          city: null,
+          purchaseType: "КУ",
+          month: 1,
+          participants: [],
+        },
+      ],
+    };
+    const response = await PUT(
+      new Request("http://localhost/api/plan", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(invalid),
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(await GET().then((result) => result.json())).toEqual({ state: null });
+  });
+
+  it("позволяет исключить старую ошибочную позицию и продолжить работу с планом", async () => {
+    const invalidPosition = {
+      id: "manual-legacy-invalid",
+      title: "Слишком дорогой курс",
+      academy: "Внешнее обучение",
+      provider: "external",
+      format: "online",
+      hours: 8,
+      pricePerParticipant: MAX_MANUAL_PRICE + 1,
+      city: null,
+      purchaseType: "КУ",
+      month: 1,
+      participants: [{ employeeId: "E001", category: "pp", city: "Атырау" }],
+      manual: true,
+    };
+    const current = { ...sampleState, positions: [invalidPosition] };
+    await savePlanState(current as PlanState);
+
+    const corrected = {
+      ...current,
+      exclusions: [
+        ...current.exclusions,
+        {
+          positionId: invalidPosition.id,
+          reason: "Исключена ошибочно введённая цена",
+          at: "2026-12-07T12:00:00.000Z",
+          by: "EX-менеджер",
+        },
+      ],
+      history: [
+        {
+          id: "event-invalid-excluded",
+          type: "exclude-position",
+          text: "Исключена ошибочно введённая цена",
+          by: "EX-менеджер",
+          at: "2026-12-07T12:00:00.000Z",
+        },
+        ...current.history,
+      ],
+    };
+    const response = await PUT(
+      new Request("http://localhost/api/plan", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(corrected),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect((await GET().then((result) => result.json())).state.exclusions).toEqual(corrected.exclusions);
   });
 
   it("не разрешает отправить на согласование позицию без тарифа маршрута", async () => {

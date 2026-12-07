@@ -1,5 +1,8 @@
 import type { Budget, Course, Employee, Idp, Rates, Route, StaffCategory } from "./types";
 
+export const MAX_MANUAL_PRICE = 50_000_000;
+export const MAX_MANUAL_HOURS = 500;
+
 export type Participant = { employeeId: string; category: StaffCategory; city: string };
 export type PlanPosition = {
   id: string;

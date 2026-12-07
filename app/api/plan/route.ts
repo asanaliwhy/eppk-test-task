@@ -8,7 +8,7 @@ import type {
   PlanCalculationInputs,
   PlanCalculationSnapshot,
 } from "@/lib/plan";
-import { calculatePlan, findMissingRoutes, isOverBudget } from "@/lib/plan";
+import { calculatePlan, findMissingRoutes, isOverBudget, MAX_MANUAL_HOURS, MAX_MANUAL_PRICE } from "@/lib/plan";
 import { data } from "@/lib/data";
 import { validateWorkflowUpdate } from "@/lib/workflow";
 
@@ -27,7 +27,7 @@ function serializeWrite<T>(action: () => Promise<T>): Promise<T> {
   return next;
 }
 
-function isPosition(value: unknown): value is PlanPosition {
+function isPosition(value: unknown, allowOverLimit = false): value is PlanPosition {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const position = value as Record<string, unknown>;
   if (!(
@@ -40,8 +40,10 @@ function isPosition(value: unknown): value is PlanPosition {
     (position.format === "offline" || position.format === "online") &&
     Number.isFinite(position.hours) &&
     Number(position.hours) > 0 &&
+    (allowOverLimit || Number(position.hours) <= MAX_MANUAL_HOURS) &&
     Number.isFinite(position.pricePerParticipant) &&
     Number(position.pricePerParticipant) >= 0 &&
+    (allowOverLimit || Number(position.pricePerParticipant) <= MAX_MANUAL_PRICE) &&
     (position.city === null || typeof position.city === "string") &&
     typeof position.purchaseType === "string" &&
     position.purchaseType.length > 0 &&
@@ -143,7 +145,7 @@ function isApprovedRevision(value: unknown): value is ApprovedPlanRevision {
     typeof revision.returnComment === "string" &&
     isCalculationSnapshot(revision.calculationSnapshot) &&
     Array.isArray(revision.positions) &&
-    revision.positions.every(isPosition) &&
+    revision.positions.every((position) => isPosition(position)) &&
     Array.isArray(revision.exclusions) &&
     revision.exclusions.every(isExclusion) &&
     Array.isArray(revision.history) &&
@@ -151,17 +153,30 @@ function isApprovedRevision(value: unknown): value is ApprovedPlanRevision {
   );
 }
 
-function isPlanState(value: unknown): value is PlanState {
+function isPlanState(value: unknown, current: PlanState | null): value is PlanState {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const state = value as Record<string, unknown>;
   if (!STATUSES.has(String(state.status))) return false;
   if (
     !Array.isArray(state.positions) ||
-    !state.positions.every(isPosition) ||
     !Array.isArray(state.exclusions) ||
     !state.exclusions.every(isExclusion) ||
     !Array.isArray(state.history) ||
     !state.history.every(isHistoryEntry)
+  )
+    return false;
+  const currentPositions = new Map((current?.positions ?? []).map((position) => [position.id, position]));
+  const exclusions = state.exclusions as Exclusion[];
+  if (
+    !state.positions.every((value) => {
+      if (isPosition(value)) return true;
+      if (!isPosition(value, true)) return false;
+      const position = value as PlanPosition;
+      const previous = currentPositions.get(position.id);
+      const unchanged = previous && JSON.stringify(previous) === JSON.stringify(position);
+      const excluded = exclusions.some((item) => item.positionId === position.id && !item.employeeId);
+      return Boolean(unchanged && excluded);
+    })
   )
     return false;
   if (typeof state.approvalNote !== "string" || typeof state.returnComment !== "string") return false;
@@ -204,12 +219,12 @@ export async function PUT(request: Request) {
   } catch {
     return Response.json({ error: "Передайте корректный JSON плана." }, { status: 400 });
   }
-  if (!isPlanState(state)) {
-    return Response.json({ error: "Данные плана не прошли проверку." }, { status: 400 });
-  }
   try {
     return await serializeWrite(async () => {
       const current = await loadPlanState();
+      if (!isPlanState(state, current)) {
+        return Response.json({ error: "Данные плана не прошли проверку." }, { status: 400 });
+      }
       const nextState = state as PlanState;
       const totals = calculatePlan(nextState.positions, nextState.exclusions, data.rates, data.travel, data.budget);
       const missingRoute = findMissingRoutes(nextState.positions, nextState.exclusions, data.travel).length > 0;

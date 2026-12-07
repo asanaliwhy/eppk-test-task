@@ -30,6 +30,8 @@ import {
   findMissingRoutes,
   formatMonth,
   isOverBudget,
+  MAX_MANUAL_HOURS,
+  MAX_MANUAL_PRICE,
   normalizeExternalName,
   type ApprovedPlanRevision,
   type PlanCalculationInputs,
@@ -203,9 +205,25 @@ export default function Home() {
     const city = String(form.get("city") ?? "").trim();
     const participantIds = form.getAll("participants").map(String);
     const format = String(form.get("format")) as "offline" | "online";
+    const hours = Number(form.get("hours"));
+    const price = Number(form.get("price"));
     if (!title || !reason || (format === "offline" && !city) || participantIds.length === 0) {
       setMessage({
         text: "Заполните обязательные поля, укажите город для очного курса, причину и выберите хотя бы одного участника.",
+        tone: "error",
+      });
+      return;
+    }
+    if (
+      !Number.isFinite(hours) ||
+      hours <= 0 ||
+      hours > MAX_MANUAL_HOURS ||
+      !Number.isFinite(price) ||
+      price < 0 ||
+      price > MAX_MANUAL_PRICE
+    ) {
+      setMessage({
+        text: `Проверьте значения: цена — от 0 до ${money(MAX_MANUAL_PRICE)}, длительность — от 1 до ${MAX_MANUAL_HOURS} ч.`,
         tone: "error",
       });
       return;
@@ -216,8 +234,8 @@ export default function Home() {
       academy: "Внешнее обучение",
       provider: "external",
       format,
-      hours: Number(form.get("hours")),
-      pricePerParticipant: Number(form.get("price")),
+      hours,
+      pricePerParticipant: price,
       city: format === "online" ? null : city,
       purchaseType: String(form.get("purchaseType")),
       month: Number(form.get("month")),
@@ -716,10 +734,26 @@ export default function Home() {
                 </select>
               </Field>
               <Field label="Длительность, часов">
-                <input required min="1" type="number" name="hours" className={INPUT} defaultValue="8" />
+                <input
+                  required
+                  min="1"
+                  max={MAX_MANUAL_HOURS}
+                  type="number"
+                  name="hours"
+                  className={INPUT}
+                  defaultValue="8"
+                />
               </Field>
               <Field label="Стоимость на участника, ₸">
-                <input required min="0" type="number" name="price" className={INPUT} defaultValue="0" />
+                <input
+                  required
+                  min="0"
+                  max={MAX_MANUAL_PRICE}
+                  type="number"
+                  name="price"
+                  className={INPUT}
+                  defaultValue="0"
+                />
               </Field>
               <Field label="Вид закупа">
                 <select name="purchaseType" className={INPUT}>
