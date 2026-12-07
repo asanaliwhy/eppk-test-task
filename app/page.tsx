@@ -51,6 +51,28 @@ const statusText: Record<PlanState["status"], string> = {
   approved: "Утверждён",
   returned: "Возвращён на доработку",
 };
+const MANUAL_CITIES = [
+  "Астана",
+  "Алматы",
+  "Шымкент",
+  "Актау",
+  "Актобе",
+  "Атырау",
+  "Жезказган",
+  "Караганда",
+  "Кокшетау",
+  "Конаев",
+  "Костанай",
+  "Кызылорда",
+  "Павлодар",
+  "Петропавловск",
+  "Семей",
+  "Талдыкорган",
+  "Тараз",
+  "Туркестан",
+  "Уральск",
+  "Усть-Каменогорск",
+] as const;
 type Role = "manager" | "approver";
 type Notification = { text: string; tone: "success" | "error" };
 
@@ -73,6 +95,7 @@ export default function Home() {
   const [role, setRole] = useState<Role>("manager");
   const [showAdd, setShowAdd] = useState(false);
   const [manualFormat, setManualFormat] = useState<"offline" | "online">("offline");
+  const [manualCity, setManualCity] = useState("");
   const [approvalOpen, setApprovalOpen] = useState(false);
   const [approvalNote, setApprovalNote] = useState("");
   const [approvalNoteError, setApprovalNoteError] = useState("");
@@ -202,9 +225,9 @@ export default function Home() {
     const form = new FormData(event.currentTarget);
     const title = String(form.get("title") ?? "").trim();
     const reason = String(form.get("reason") ?? "").trim();
-    const city = String(form.get("city") ?? "").trim();
     const participantIds = form.getAll("participants").map(String);
     const format = String(form.get("format")) as "offline" | "online";
+    const city = format === "online" ? "" : String(form.get("city") ?? "").trim();
     const hours = Number(form.get("hours"));
     const price = Number(form.get("price"));
     if (!title || !reason || (format === "offline" && !city) || participantIds.length === 0) {
@@ -706,12 +729,27 @@ export default function Home() {
                 <input required name="title" className={INPUT} placeholder="Например, Управление проектами" />
               </Field>
               <Field label="Город проведения">
-                <input
+                <select
                   required={manualFormat === "offline"}
+                  disabled={manualFormat === "online"}
                   name="city"
-                  className={INPUT}
-                  placeholder="Нужно для очного курса"
-                />
+                  className={`${INPUT} disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-500`}
+                  value={manualFormat === "online" ? "all-cities" : manualCity}
+                  onChange={(event) => setManualCity(event.target.value)}
+                >
+                  {manualFormat === "online" ? (
+                    <option value="all-cities">Все города</option>
+                  ) : (
+                    <>
+                      <option value="">Выберите город</option>
+                      {MANUAL_CITIES.map((city) => (
+                        <option key={city} value={city}>
+                          {city}
+                        </option>
+                      ))}
+                    </>
+                  )}
+                </select>
               </Field>
               <Field label="Формат">
                 <select
